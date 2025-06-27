@@ -1,0 +1,81 @@
+# tomorrow 
+
+## Project Structure
+
+tomorrow/
+├── backend/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── Procfile
+│   ├── app.py
+│   ├── firebase_config.py
+│   └── routes/
+│       ├── location.py
+│       ├── suggestions.py
+│       ├── feedback.py
+│       └── history.py
+│
+├── frontend/
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── manifest.webmanifest
+│   ├── src/
+│   │   ├── main.jsx
+│   │   ├── App.jsx
+│   │   ├── i18n.js
+│   │   ├── service-worker.js
+│   │   └── locales/
+│   │       ├── en.json
+│   │       ├── es.json
+│   │       └── fr.json
+│
+└── README.md
+
+## Setup
+
+### Backend
+```bash
+cd backend
+cp .env.example .env
+# Fill in FIREBASE_SERVICE_ACCOUNT_JSON and API keys
+docker build -t tomorrow-backend .
+railway up --dockerfile Dockerfile
+```
+
+### Frontend
+```
+cd frontend
+cp .env.example .env
+# Fill in VITE_FIREBASE_API_KEY etc.
+npm install
+npm run build
+railway up --build
+```
+
+## Environment Variables (Railway)
+
+* PORT
+
+* FIREBASE_SERVICE_ACCOUNT_JSON
+
+* GOOGLE_API_KEY
+
+* OPENWEATHER_API_KEY
+
+* EVENTBRITE_API_KEY (optional)
+
+* VITE_FIREBASE_API_KEY
+
+* VITE_FIREBASE_AUTH_DOMAIN
+
+* VITE_FIREBASE_PROJECT_ID
+
+## Deployment on Railway
+
+Create two services (backend & frontend).
+
+Link to your GitHub repo.
+
+Set the above ENV vars in Railway Settings.
+
+Deploy — Railway will auto-detect Docker (backend) and Node (frontend).

@@ -1,0 +1,7 @@
+Flask
+flask-cors
+firebase-admin
+google-cloud-firestore
+requests
+python-dotenv
+
