@@ -1,0 +1,8 @@
+credentials/
+venv/
+node_modules/
+__pycache__/
+.env
+*.swp
+*.flag
+*.log
