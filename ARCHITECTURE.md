@@ -1,11 +1,7 @@
-You are a full-stack AI code generator. Please generate a working scaffold for the following app, using the spec below.
-
----
-
-## 🧭 App Summary
+# 🧭 App Summary
 
 **Name:** tomorrow  
-**Goal:** Suggest interesting activities for the user to do tomorrow, based on where they will be and their personal preferences.
+**Goal:** Suggest interesting activities for the user to do tomorrow, based on their personal preferences and where they will be.
 
 ---
 
@@ -82,12 +78,14 @@ suggestions: {
 - Sign in with Google
 - App intro text
 
-### 2. Onboarding
+### 2. Onboarding (Account Settings View)
 - Language selector
-- Location selector (manual or GPS)
+- Notification settings
 - Interests checklist (used to seed preferences)
 
 ### 3. Suggestions Feed
+- Location selector (manual or GPS)
+- Timezone selector
 - Swipeable suggestion cards
 - Like/Dislike buttons
 - Card shows title, time, category, cost, distance, weather
@@ -100,8 +98,6 @@ suggestions: {
 - List of past liked activities
 
 ### 6. Settings
-- Language picker
-- Notification toggle
 - Sign-out
 
 ---

@@ -1,6 +1,7 @@
 Flask
 flask-cors
 firebase-admin
+gunicorn
 google-cloud-firestore
 requests
 python-dotenv

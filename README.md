@@ -1,5 +1,8 @@
 # tomorrow 
 
+Find things to do tomorrow.  A recommendation service that matches user preferences with available
+activities in a specific zone, at a specific time.
+
 ## Project Structure
 
 tomorrow/

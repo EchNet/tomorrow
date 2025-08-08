@@ -21,3 +21,6 @@ run-back: requirements.flag
 
 run-front:
 	( cd frontend; npm run dev )
+
+tomorrow.zip:
+	zip -r tomorrow.zip . -x "./venv/*" "*/node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"
