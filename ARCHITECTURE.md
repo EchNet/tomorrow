@@ -87,7 +87,7 @@ suggestions: {
 - Location selector (manual or GPS)
 - Timezone selector
 - Swipeable suggestion cards
-- Like/Dislike buttons
+- Like/Dislike buttons (come up with a novel metaphor)
 - Card shows title, time, category, cost, distance, weather
 
 ### 4. Activity Detail
@@ -96,9 +96,6 @@ suggestions: {
 
 ### 5. Saved / History
 - List of past liked activities
-
-### 6. Settings
-- Sign-out
 
 ---
 
