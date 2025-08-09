@@ -1,11 +1,11 @@
 import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from firebase_config import db
-from routes.location import bp as location_bp
-from routes.suggestions import bp as suggestions_bp
-from routes.feedback import bp as feedback_bp
-from routes.history import bp as history_bp
+from .firebase_config import db
+from .routes.location import bp as location_bp
+from .routes.suggestions import bp as suggestions_bp
+from .routes.feedback import bp as feedback_bp
+from .routes.history import bp as history_bp
 
 app = Flask(__name__)
 CORS(app)

@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from firebase_config import db
+from backend.firebase_config import db
 
 bp = Blueprint("location", __name__)
 

@@ -1,6 +1,6 @@
 # Make commands for development
 # 
-# `make run-back` runs the server, listening on port 8000.
+# `make run-back` runs the server, listening on port 8080.
 
 PIP=pip
 PYTHON=python
@@ -17,7 +17,7 @@ requirements.txt: requirements.in
 	$(PIP) freeze >> requirements.txt
 
 run-back: requirements.flag
-	( cd backend; $(PYTHON) app.py )
+	gunicorn --bind 0.0.0.0:8080 backend.app:app
 
 run-front:
 	( cd frontend; npm run dev )
