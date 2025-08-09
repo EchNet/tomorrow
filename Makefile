@@ -17,7 +17,7 @@ requirements.txt: requirements.in
 	$(PIP) freeze >> requirements.txt
 
 run-back: requirements.flag
-	gunicorn --bind 0.0.0.0:8080 backend.app:app
+	DEMO_MODE=1 gunicorn --reload --bind 0.0.0.0:8080 backend.app:app
 
 run-front:
 	( cd frontend; npm run dev )

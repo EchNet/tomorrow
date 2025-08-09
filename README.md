@@ -3,6 +3,17 @@
 Find things to do tomorrow.  A recommendation service that matches user preferences with available
 activities in a specific zone, at a specific time.
 
+## Competition
+
+1. *Google Maps* – Offers "Things to do" in the area with reviews, photos, and opening hours.
+2. *Tripadvisor* – Great for finding attractions, tours, restaurants, and activities nearby.
+3. *GetYourGuide* – Focuses on guided tours, tickets, and experiences.
+4. *Atlas Obscura* – Ideal for discovering unusual or hidden places.
+5. *Eventbrite* – Lists events and activities (concerts, workshops, etc.) happening around you.
+6. *Culture Trip* – Suggests cultural and travel experiences tailored to your destination.
+7. *Detour* (part of Apple Maps) – Audio walking tours in major cities.
+8. *LikeALocal* – Recommends spots curated by locals.
+
 ## Project Structure
 
 tomorrow/
