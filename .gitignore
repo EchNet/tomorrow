@@ -2,6 +2,7 @@ credentials/
 venv/
 node_modules/
 __pycache__/
+*/dist/
 .env
 *.swp
 *.flag
