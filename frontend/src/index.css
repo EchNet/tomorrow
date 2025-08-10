@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Optional: basic body background and font for the demo */
+body {
+  @apply bg-gray-50 text-gray-900;
+}

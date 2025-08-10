@@ -1,8 +1,9 @@
 credentials/
 venv/
 node_modules/
+.DS_Store
 __pycache__/
-*/dist/
+dist/
 .env
 *.swp
 *.flag

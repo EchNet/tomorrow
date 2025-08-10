@@ -23,6 +23,7 @@ export default function ActivityDetail() {
   }, [id]);
 
   if (!activity) return <div>{t('loading')}</div>;
+  const title = typeof activity.title === "string" ? activity.title : activity.title?.en || "Untitled";
 
   return (
     <div className="p-4">
@@ -30,7 +31,7 @@ export default function ActivityDetail() {
         ⟨ {t('back')}
       </button>
 
-      <h2 className="text-2xl font-bold mb-2">{activity.title}</h2>
+      <h2 className="text-2xl font-bold mb-2">{title}</h2>
       <p className="text-sm text-gray-600 mb-4">
         {activity.distance} | {activity.time} | {activity.cost}
       </p>

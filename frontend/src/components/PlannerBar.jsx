@@ -32,7 +32,7 @@ export default function PlannerBar({ userId = "demo", onSuggestions }) {
   }
 
   return (
-    <div className="w-full bg-white/60 backdrop-blur rounded-2xl p-4 shadow mb-4">
+    <div className="w-full rounded-2xl border bg-white shadow-sm p-4">
       <div className="flex flex-wrap gap-3 items-end">
         <label className="flex flex-col">
           <span className="text-xs text-gray-500">Date</span>
