@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from pathlib import Path
 import json, math, os, datetime as dt
 from ..firebase_config import db
+from ..weather import get_weather_summary
 
 bp = Blueprint("suggestions", __name__)
 
@@ -120,6 +121,8 @@ def get_suggestions():
 
   liked, disliked = fetch_history(user_id)
 
+  weather = get_weather_summary(lat, lng, date_str)
+
   # Score all activities
   scored = []
   for act in ACTIVITIES:
@@ -141,7 +144,8 @@ def get_suggestions():
         "reason": reasons,
         "score_explain": {
             "score": s
-        }
+        },
+        "weather": weather,
     })
 
   # Simple diversity: cap 2 per type in top results

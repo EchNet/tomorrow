@@ -7,6 +7,7 @@ from .routes.suggestions import bp as suggestions_bp
 from .routes.feedback import bp as feedback_bp
 from .routes.history import bp as history_bp
 from .routes.plan import bp as plan_bp
+from .routes.weather import bp as weather_bp
 
 app = Flask(__name__)
 CORS(app)
@@ -17,6 +18,7 @@ app.register_blueprint(suggestions_bp)
 app.register_blueprint(feedback_bp)
 app.register_blueprint(history_bp)
 app.register_blueprint(plan_bp)
+app.register_blueprint(weather_bp)
 
 # --- static file serving for the SPA ---
 FRONTEND_DIST = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend", "dist"))
