@@ -1,32 +1,36 @@
 // frontend/src/pages/Suggestions.jsx
 import { useEffect, useState } from "react";
 import PlannerBar from "../components/PlannerBar";
-import { getSuggestions } from "../lib/api";
 import SuggestionCard from "../components/SuggestionCard";
+import WeatherBadge from "../components/WeatherBadge";
+import { getSuggestions, getWeather } from "../lib/api";
 
 export default function Suggestions() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [wx, setWx] = useState(null);
+  const [plan, setPlan] = useState({
+    date: new Date(Date.now() + 86400000).toISOString().slice(0,10),
+    lat: 49.6116, lng: 6.1319
+  });
 
-  async function loadInitial() {
+  async function loadAll({ date, lat, lng }) {
+    setLoading(true);
     try {
-      setLoading(true);
-      // fallback: request with explicit coords if no plan saved yet
-      const d = new Date(); d.setDate(d.getDate() + 1);
-      const list = await getSuggestions({
-        user_id: "demo",
-        date: d.toISOString().slice(0,10),
-        lat: 49.6116, lng: 6.1319
-      });
+      const [list, weather] = await Promise.all([
+        getSuggestions({ user_id: "demo", date, lat, lng }),
+        getWeather({ date, lat, lng })
+      ]);
       setItems(list);
+      setWx(weather);
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { loadInitial(); }, []);
+  useEffect(() => { loadAll(plan); }, []);
 
- return (
+  return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <header className="sticky top-0 z-20 bg-white/70 backdrop-blur border-b">
         <div className="max-w-4xl mx-auto px-4 py-3">
@@ -38,6 +42,14 @@ export default function Suggestions() {
         <div className="max-w-4xl mx-auto px-4 pb-3">
           <PlannerBar userId="demo" onSuggestions={setItems} />
         </div>
+        {wx && (
+          <div className="mt-3 flex items-center gap-3 text-sm text-slate-600">
+            <WeatherBadge weather={wx} />
+            <span className="text-slate-500">
+              Forecast for {plan.date} @ {plan.lat.toFixed(3)},{plan.lng.toFixed(3)}
+            </span>
+          </div>
+        )}
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6">

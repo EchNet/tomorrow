@@ -9,5 +9,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false
     })
-  ]
+  ],
+  server: {
+    proxy: {
+      '/suggestions': 'http://localhost:8080',
+      '/weather': 'http://localhost:8080'
+    }
+  }
 })

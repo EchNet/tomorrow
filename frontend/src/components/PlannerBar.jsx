@@ -20,10 +20,13 @@ export default function PlannerBar({ userId = "demo", onSuggestions }) {
 
   async function updatePlan() {
     setBusy(true); setErr("");
+    const plan = { user_id: userId, date, lat: +lat, lng: +lng, prefs };
     try {
-      await postPlan({ user_id: userId, date, lat: +lat, lng: +lng, prefs });
+      await postPlan(plan);
+      onPlanChange?.({ date, lat: +lat, lng: +lng, prefs });
       const list = await getSuggestions({ user_id: userId, date });
       onSuggestions(list);
+      await onUpdate?.({ date, lat: +lat, lng: +lng, prefs });
     } catch (e) {
       setErr(e.message || "Failed");
     } finally {

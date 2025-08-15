@@ -1,6 +1,8 @@
 // frontend/src/components/SuggestionCard.jsx
 import React from "react";
 
+import WeatherBadge from "./WeatherBadge";
+
 export default function SuggestionCard({ activity, item, onLike, onDislike }) {
   const a = activity ?? item;
   if (!a) return null;
@@ -36,6 +38,7 @@ export default function SuggestionCard({ activity, item, onLike, onDislike }) {
             {category}
           </span>
         )}
+        <WeatherBadge weather={item?.weather || activity?.weather} />
       </div>
 
       {/* Action buttons */}

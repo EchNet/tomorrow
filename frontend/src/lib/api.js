@@ -16,3 +16,6 @@ export const getSuggestions = (params) => {
   const q = new URLSearchParams(params).toString();
   return jfetch(`/suggestions?${q}`);
 };
+
+export const getWeather = ({ lat, lng, date }) =>
+  jfetch(`/weather?lat=${lat}&lng=${lng}&date=${date}`);
