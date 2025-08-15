@@ -1,7 +1,12 @@
 {
-  "name": "tomorrow-root",
+  "name": "tomorrow-dev-tools",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "npm ci --prefix frontend && npm run build --prefix frontend"
+    "dev": "concurrently \"npm --prefix frontend run dev\" \"python -m backend.app\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
   }
 }
+

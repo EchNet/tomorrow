@@ -5,7 +5,10 @@
 PIP=pip
 PYTHON=python
 
-setup: requirements.flag
+run-dev: setup-back
+	npm run dev
+
+setup-back: requirements.flag
 
 requirements.flag: requirements.txt
 	$(PIP) install -r requirements.txt
@@ -16,11 +19,8 @@ requirements.txt: requirements.in
 	echo "# GENERATED FROM requirements.in.  DO NOT EDIT DIRECTLY." > requirements.txt
 	$(PIP) freeze >> requirements.txt
 
-run-back: requirements.flag
+run-back-prod: requirements.flag
 	DEMO_MODE=1 gunicorn --reload --bind 0.0.0.0:8080 backend.app:app
-
-run-front:
-	( cd frontend; npm run dev )
 
 tomorrow.zip:
 	zip -r tomorrow.zip . -x "./venv/*" "*/node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"
