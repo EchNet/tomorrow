@@ -12,8 +12,7 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/suggestions': 'http://localhost:8080',
-      '/weather': 'http://localhost:8080'
+      '/api': { target: 'http://localhost:8080', changeOrigin: true }
     }
   }
 })

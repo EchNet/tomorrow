@@ -1,3 +1,4 @@
+dotenv
 Flask
 flask-cors
 firebase-admin

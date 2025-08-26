@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently \"npm --prefix frontend run dev\" \"python -m backend.app\""
+    "dev": "concurrently \"npm --prefix frontend run dev\" \"FLASK_APP=backend.app FLASK_RUN_PORT=8080 flask run --debug\""
   },
   "devDependencies": {
     "concurrently": "^9.2.0"

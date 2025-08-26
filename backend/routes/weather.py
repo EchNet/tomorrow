@@ -1,8 +1,8 @@
 # backend/routes/weather.py
 from flask import Blueprint, request, jsonify
-from backend.weather import get_weather_summary
+from ..services.weather import get_weather_vector
 
-bp = Blueprint("weather", __name__)
+bp = Blueprint("weather", __name__, url_prefix='/api')
 
 
 @bp.route("/weather", methods=["GET"])
@@ -15,7 +15,7 @@ def weather():
     return jsonify({"error": "lat and lng are required"}), 400
 
   try:
-    summary = get_weather_summary(lat, lng, date_str)
-    return jsonify(summary)
+    data = get_weather_vector(lat, lng, date_str)
+    return jsonify(data)
   except Exception as e:
     return jsonify({"error": str(e)}), 500

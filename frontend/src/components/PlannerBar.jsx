@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { postPlan, getSuggestions } from "../lib/api";
 
-export default function PlannerBar({ userId = "demo", onSuggestions }) {
+export default function PlannerBar({ userId = "demo", onSuggestions, onPlanChange, onUpdate }) {
   const [date, setDate] = useState(() => {
     const d = new Date(); d.setDate(d.getDate() + 1);
     return d.toISOString().slice(0, 10); // YYYY-MM-DD
@@ -24,7 +24,7 @@ export default function PlannerBar({ userId = "demo", onSuggestions }) {
     try {
       await postPlan(plan);
       onPlanChange?.({ date, lat: +lat, lng: +lng, prefs });
-      const list = await getSuggestions({ user_id: userId, date });
+      const list = await getSuggestions({ user_id: userId, date, lat: +lat, lng: +lng });
       onSuggestions(list);
       await onUpdate?.({ date, lat: +lat, lng: +lng, prefs });
     } catch (e) {

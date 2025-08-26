@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from ..firebase_config import db
 
-bp = Blueprint("plan", __name__)
+bp = Blueprint("plan", __name__, url_prefix="/api")
 
 
 @bp.route("/plan", methods=["POST"])

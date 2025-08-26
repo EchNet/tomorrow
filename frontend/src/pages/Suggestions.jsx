@@ -40,7 +40,7 @@ export default function Suggestions() {
           </p>
         </div>
         <div className="max-w-4xl mx-auto px-4 pb-3">
-          <PlannerBar userId="demo" onSuggestions={setItems} />
+          <PlannerBar userId="demo" onSuggestions={setItems} onPlanChange={(p)=>{ setPlan(p); getWeather(p).then(setWx).catch(()=>{}); }} />
         </div>
         {wx && (
           <div className="mt-3 flex items-center gap-3 text-sm text-slate-600">
