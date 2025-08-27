@@ -65,7 +65,7 @@ def _build_suggestions(lat: float, lng: float, date_iso: str):
     })
 
   items.sort(key=lambda x: x["score"], reverse=True)
-  return {"suggestions": items[:5]}
+  return {"suggestions": items[:5], "meta": {"lat": lat, "lng": lng, "date": date_iso}}
 
 
 # --- POST (primary) ---

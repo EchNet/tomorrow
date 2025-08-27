@@ -4,6 +4,66 @@ from typing import Dict, Any, List, Iterable
 
 GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY")
 PLACES_BASE = "https://maps.googleapis.com/maps/api/place"
+GEOCODE_BASE = "https://maps.googleapis.com/maps/api/geocode/json"
+
+
+def _geocode_get(params):
+  if not GOOGLE_MAPS_API_KEY:
+    raise RuntimeError("GOOGLE_MAPS_API_KEY not set")
+  qp = dict(params)
+  qp["key"] = GOOGLE_MAPS_API_KEY
+  r = requests.get(GEOCODE_BASE, params=qp, timeout=7)
+  r.raise_for_status()
+  data = r.json()
+  if data.get("status") not in ("OK", "ZERO_RESULTS"):
+    raise RuntimeError(f"Geocoding error: {data.get('status')}: {data.get('error_message')}")
+  return data
+
+
+def _pick_component(components, type_name):
+  for c in components or []:
+    if type_name in c.get("types", []):
+      return c.get("long_name") or c.get("short_name")
+  return None
+
+
+def _label_from_components(components):
+  # neighborhood/sublocality -> city -> state
+  neighborhood = _pick_component(components, "neighborhood") or \
+                 _pick_component(components, "sublocality") or \
+                 _pick_component(components, "sublocality_level_1")
+  locality = _pick_component(components, "locality")
+  admin1 = _pick_component(components, "administrative_area_level_1")
+
+  parts = []
+  if neighborhood: parts.append(neighborhood)
+  if locality: parts.append(locality)
+  elif admin1: parts.append(admin1)
+
+  label = ", ".join(p for p in parts if p)
+  return (label[:60].strip(", ") if label else None)
+
+
+def reverse_geocode_label(lat: float, lng: float):
+  data = _geocode_get({"latlng": f"{lat},{lng}"})
+  results = data.get("results", [])
+  if not results:
+    return {"label": "Your area", "place_id": None, "components": []}
+
+  # Prefer a result that has neighborhood/sublocality/locality types
+  preferred = None
+  for r in results:
+    types = set(r.get("types", []))
+    if {"neighborhood", "political"} & types or {"sublocality", "political"
+                                                 } & types or {"locality", "political"} & types:
+      preferred = r
+      break
+  if not preferred:
+    preferred = results[0]
+
+  comps = preferred.get("address_components", [])
+  label = _label_from_components(comps)
+  return {"label": label, "place_id": preferred.get("place_id"), "components": comps}
 
 
 class GooglePlacesError(RuntimeError):
@@ -218,3 +278,56 @@ class GooglePlacesClient:
         out.append(r)
       time.sleep(0.05)
     return out
+
+  # include address_components so we can build a neighborhood/city label
+  def details(self, place_id: str) -> Dict[str, Any]:
+    fields = ",".join([
+        "place_id", "name", "types", "rating", "user_ratings_total", "price_level", "url",
+        "website", "editorial_summary", "opening_hours", "current_opening_hours",
+        "geometry/location", "formatted_address", "business_status", "address_components"
+    ])
+    data = _get("details", {"place_id": place_id, "fields": fields})
+    return data.get("result", {})
+
+  def resolve_place(self, place_id: str) -> Dict[str, Any]:
+    d = self.details(place_id)
+    loc = d.get("geometry", {}).get("location", {})
+    comps = d.get("address_components", [])
+    label = _label_from_components(comps) if comps else (d.get("formatted_address")
+                                                         or d.get("name") or "Your area")
+    return {
+        "place_id": d.get("place_id"),
+        "name": d.get("name"),
+        "lat": loc.get("lat"),
+        "lng": loc.get("lng"),
+        "label": label,
+        "website": d.get("website"),
+        "maps_url": d.get("url"),
+        "types": d.get("types", []),
+        "formatted_address": d.get("formatted_address"),
+    }
+
+
+def autocomplete(input_text: str,
+                 lat: float | None = None,
+                 lng: float | None = None,
+                 radius_m: int = 30000,
+                 sessiontoken: str | None = None) -> List[Dict[str, Any]]:
+  """Google Places Autocomplete (server-side so the key stays secret)."""
+  params = {"input": input_text}
+  if lat is not None and lng is not None:
+    params.update({"location": f"{lat},{lng}", "radius": radius_m})
+  if sessiontoken:
+    params["sessiontoken"] = sessiontoken
+  data = _get("autocomplete", params)  # -> /place/autocomplete/json
+  preds = data.get("predictions", [])
+  out: List[Dict[str, Any]] = []
+  for p in preds:
+    fmt = p.get("structured_formatting", {})
+    out.append({
+        "place_id": p.get("place_id"),
+        "primary": fmt.get("main_text"),
+        "secondary": fmt.get("secondary_text"),
+        "types": p.get("types", []),
+    })
+  return out
