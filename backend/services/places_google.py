@@ -20,28 +20,37 @@ def _geocode_get(params):
   return data
 
 
-def _pick_component(components, type_name):
+def _pick_name(components, type_name, short=False):
   for c in components or []:
     if type_name in c.get("types", []):
-      return c.get("long_name") or c.get("short_name")
-  return None
+      return (c.get("short_name") if short else c.get("long_name")) or ""
+  return ""
 
 
-def _label_from_components(components):
-  # neighborhood/sublocality -> city -> state
-  neighborhood = _pick_component(components, "neighborhood") or \
-                 _pick_component(components, "sublocality") or \
-                 _pick_component(components, "sublocality_level_1")
-  locality = _pick_component(components, "locality")
-  admin1 = _pick_component(components, "administrative_area_level_1")
+def _city_like(components):
+  # prefer a city/town-level thing
+  for t in ("neighborhood", "postal_town", "sublocality_level_1", "sublocality", "locality",
+            "administrative_area_level_3"):
+    name = _pick_name(components, t)
+    if name:
+      return name
+  # very last resort: county, but it’s often noisy — usually skip it
+  return ""
 
-  parts = []
-  if neighborhood: parts.append(neighborhood)
-  if locality: parts.append(locality)
-  elif admin1: parts.append(admin1)
 
-  label = ", ".join(p for p in parts if p)
-  return (label[:60].strip(", ") if label else None)
+def friendly_label_from_components(components):
+  """
+    Build 'City, ST' from address components.
+    Never return the state alone; if city-like is missing, fall back to formatted address later.
+    """
+  city = _city_like(components)
+  state = _pick_name(components, "administrative_area_level_1", short=True)  # 'NY'
+  if city and state:
+    return f"{city}, {state}"
+  if city:
+    return city
+  # no city-like part found; return empty to allow caller to fall back to formatted_address or name
+  return ""
 
 
 def reverse_geocode_label(lat: float, lng: float):
@@ -62,7 +71,7 @@ def reverse_geocode_label(lat: float, lng: float):
     preferred = results[0]
 
   comps = preferred.get("address_components", [])
-  label = _label_from_components(comps)
+  label = friendly_label_from_components(comps)
   return {"label": label, "place_id": preferred.get("place_id"), "components": comps}
 
 
@@ -294,8 +303,8 @@ class GooglePlacesClient:
     d = self.details(place_id)
     loc = d.get("geometry", {}).get("location", {})
     comps = d.get("address_components", [])
-    label = _label_from_components(comps) if comps else (d.get("formatted_address")
-                                                         or d.get("name") or "Your area")
+    label = friendly_label_from_components(comps) if comps else (d.get("formatted_address")
+                                                                 or d.get("name") or "Your area")
     return {
         "place_id": d.get("place_id"),
         "name": d.get("name"),

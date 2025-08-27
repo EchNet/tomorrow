@@ -9,6 +9,8 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
   const hydratedRef = useRef(false);
   const coordsRef = useRef({ lat: null, lng: null });
   const tzRef = useRef(null);                      // IANA TZ, e.g., "America/New_York"
+  const dateSaveSeq = useRef(0);
+  const [saving, setSaving] = useState(false);
 
   const emit = (plan) => {
     setLocLabel(plan.label || "Your area");
@@ -105,12 +107,25 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
           type="date"
           className="border rounded px-2 py-1 disabled:opacity-50"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
-          disabled={!tzRef.current}                      // no tz => no date editing
-          placeholder="Select a location"
+          onChange={async (e) => {
+            const next = e.target.value;
+            setDate(next);
+
+            const { lat, lng } = coordsRef.current;
+            if (lat == null || lng == null) return; // no location yet → nothing to save
+
+            setSaving(true);
+            const my = ++dateSaveSeq.current;
+            try {
+              const saved = await postPlan({ user_id: userId, date: next, lat, lng, label: locLabel });
+              if (dateSaveSeq.current === my) emit(saved); // page will refetch on plan change
+            } finally {
+              if (dateSaveSeq.current === my) setSaving(false);
+            }
+          }}
+          disabled={!tzRef.current}
         />
       </div>
-
       <div className="text-sm">
         <div className="font-medium mb-1">Location</div>
         <div className="flex items-center gap-2">
@@ -124,35 +139,19 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
                 label: place.label || place.name,
               });
             }}
-            placeholder="Search a place…"
+            placeholder="Search for a place…"
           />
           <span className="text-xs px-2 py-1 rounded bg-gray-100">
             {locLabel}
           </span>
+          <button
+            onClick={useBrowserLocation}
+            className="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300"
+            disabled={busy}
+          >
+            Use my location
+          </button>
         </div>
-      </div>
-
-      <div className="ml-auto flex gap-2">
-        <button
-          onClick={useBrowserLocation}
-          className="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300"
-          disabled={busy}
-        >
-          Use my location
-        </button>
-
-        <button
-          onClick={() => {
-            const { lat, lng } = coordsRef.current;
-            if (lat == null || lng == null || !date) return;
-            // user changed date manually; persist as-is (tz already known)
-            postPlan({ user_id: userId, date, lat, lng, label: locLabel }).then(emit);
-          }}
-          className="px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-          disabled={busy || coordsRef.current.lat == null || !date}
-        >
-          {busy ? "Updating..." : "Update plan"}
-        </button>
       </div>
     </div>
   );

@@ -95,14 +95,18 @@ Deploy — Railway will auto-detect Docker (backend) and Node (frontend).
 
 ## Dev TODOs
 
-* Add pagination/next page token to nearby() for broader coverage.
+* Involve user profile (answers to AI-tuned questions) in scoring of activities.
 
-* Use Distance Matrix API for accurate travel time.
+* Implement caching of enriched activities: by Firestore index or Redis?
 
-* Add category filters (museum/coffee/park) driven by user prefs.
+* Activity:Place is N:1.
 
-* Background job to warm the cache for common locations.
+* Let suggestions flow to the client asynchronously.
+
+* Integrate Distance Matrix API for accurate travel time.
+
+* Create background job to warm the cache for common locations.
 
 * Log cache hits/misses and OpenAI token usage for cost control.
 
-* Caching: by Firestore index or Redis?
+* Beautify the UI.
