@@ -1,5 +1,5 @@
 # backend/services/activity_mapper.py
-import os, json, time, hashlib
+import os, re, json, time, hashlib
 from typing import Any, Dict
 from datetime import datetime, timedelta, timezone
 
@@ -20,6 +20,66 @@ except Exception:
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 CACHE_TTL_HOURS = int(os.getenv("ACTIVITY_CACHE_TTL_HOURS", "168"))  # 7 days default
+
+import re
+
+
+def _is_lame_desc(activity: Dict[str, Any], place: Dict[str, Any]) -> bool:
+  name = (activity.get("title") or place.get("name") or "").strip().lower()
+  desc = (activity.get("description") or "").strip()
+  if not desc: return True
+  if desc.lower() == name: return True
+  if len(desc) < 40: return True
+  if re.match(r"^\s*(welcome to|about|located at)\b", desc, re.I): return True
+  return False
+
+
+def _enrich_description_ai(place: Dict[str, Any], activity: Dict[str, Any]) -> str | None:
+  if not _OPENAI_OK or not OPENAI_API_KEY:
+    return None
+  try:
+    client = OpenAI(api_key=OPENAI_API_KEY)
+    system = ("Write one short, vivid, action-oriented description for a leisure activity. "
+              "Second-person, concrete verbs, 40–160 words, no emojis/markdown. "
+              "Focus on what to do once there (sequence or tips).")
+    user = {
+        "place": {
+            "name": place.get("name"),
+            "types": place.get("types"),
+            "editorial_summary": place.get("editorial_summary"),
+            "rating": place.get("rating"),
+            "user_ratings_total": place.get("user_ratings_total"),
+        },
+        "current_activity": {
+            "title": activity.get("title"),
+            "duration_min": activity.get("duration_min"),
+            "tags": activity.get("tags"),
+        }
+    }
+    resp = client.chat.completions.create(
+        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        messages=[
+            {
+                "role": "system",
+                "content": system
+            },
+            {
+                "role": "user",
+                "content": json.dumps(user, ensure_ascii=False)
+            },
+        ],
+        response_format={"type": "json_object"},
+        temperature=0.6,
+    )
+    txt = resp.choices[0].message.content
+    obj = json.loads(txt)
+    if isinstance(obj, dict) and "description" in obj:
+      return obj["description"]
+    if isinstance(obj, str):
+      return obj
+  except Exception:
+    return None
+  return None
 
 
 def _fingerprint_place(p: Dict[str, Any]) -> str:
@@ -224,20 +284,38 @@ def _openai_map_place(place: Dict[str, Any]) -> Dict[str, Any]:
     return _fallback_activity(place)
 
 
-def place_to_activity(place: Dict[str, Any]) -> Dict[str, Any]:
-  """Returns an activity dict (matches ACTIVITY_JSON_SCHEMA), with Firestore caching."""
+def place_to_activity(place: Dict[str, Any]) -> Dict[str, Any] | None:
+  """Returns an activity dict or None if description quality bar not met (when AI available)."""
   fp = _fingerprint_place(place)
   cached = _load_cache(place["place_id"])
-  if cached and cached.get("fingerprint") == fp and cached.get("activity"):
-    return cached["activity"]
 
+  if cached and cached.get("fingerprint") == fp and cached.get("activity"):
+    act = cached["activity"]
+    # If AI is available and the cached desc is lame, try to improve; else discard.
+    if _OPENAI_OK and OPENAI_API_KEY and _is_lame_desc(act, place):
+      better = _enrich_description_ai(place, act)
+      if better and len(better.strip()) >= 40 and better.strip().lower() != (act.get(
+          "title", "").strip().lower()):
+        act["description"] = better.strip()
+        _save_cache(place["place_id"], fp, act)
+      else:
+        return None  # discard this place
+    return act
+
+  # fresh mapping
   activity = _openai_map_place(place)
-  # Ensure minimal required fields present
-  activity.setdefault("where", {
-      "name": place.get("name", ""),
-      "lat": place.get("lat"),
-      "lng": place.get("lng")
-  })
+
+  # Require a strong description when AI is available
+  if _OPENAI_OK and OPENAI_API_KEY and _is_lame_desc(activity, place):
+    better = _enrich_description_ai(place, activity)
+    if better and len(better.strip()) >= 40 and better.strip().lower() != (activity.get(
+        "title", "").strip().lower()):
+      activity["description"] = better.strip()
+    else:
+      return None  # discard
+
+  # If AI is not available (dev/offline), keep the fallback you already generate.
+  # Ensure URLs still get included:
   activity.setdefault("urls", [])
   if place.get("website") and not any(
       u.get("href") == place["website"] for u in activity["urls"]):

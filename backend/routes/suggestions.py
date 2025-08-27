@@ -14,44 +14,54 @@ bp = Blueprint("suggestions", __name__, url_prefix="/api")
 gp = GooglePlacesClient()
 scorer = RuleScorer()
 
+from ..services.places_google import GooglePlacesClient
+from ..services.activity_mapper import place_to_activity
+# ... existing imports ...
+
+gp = GooglePlacesClient()
+SCORE_MIN = float(os.getenv("SUGGESTION_SCORE_MIN", "0.68"))  # adjust to taste
+
 
 def _build_suggestions(lat: float, lng: float, date_iso: str):
   wx_vec = get_weather_vector(lat, lng, date_iso)
 
-  # Pull real places, transform to activities via OpenAI, then adapt for scoring
   raw_places = gp.search_activity_places(
       lat,
       lng,
       radius_m=int(os.getenv("PLACES_RADIUS_M", "5000")),
       per_type=int(os.getenv("PLACES_PER_TYPE", "6")),
       keyword_each=int(os.getenv("PLACES_KEYWORD_EACH", "4")),
-      limit=int(os.getenv("PLACES_LIMIT", "30")),
+      limit=0,  # <-- keep all; we'll prune by score
   )
 
   candidates = []
   for p in raw_places:
     act = place_to_activity(p)
-    if act:
-      # Adapt 'act' to the shape scorer expects
-      candidates.append({
-          "name": act.get("title") or p.get("name"),
-          "lat": act.get("where", {}).get("lat", p.get("lat")),
-          "lng": act.get("where", {}).get("lng", p.get("lng")),
-          "drive_min": p.get("drive_min", 15),
-          "tags": act.get("tags", []),
-          "ideal_weather": act.get("ideal_weather", {}),
-          "weather_sigma": act.get("weather_sigma", {}),
-          "weather_dependence": act.get("weather_dependence", 0.5),
-          "urls": act.get("urls", []),
-      })
+    if not act:
+      continue  # discard if AI couldn't produce a good description
+    candidates.append({
+        "name": act.get("title") or p.get("name"),
+        "lat": act.get("where", {}).get("lat", p.get("lat")),
+        "lng": act.get("where", {}).get("lng", p.get("lng")),
+        "drive_min": p.get("drive_min", 15),
+        "tags": act.get("tags", []),
+        "ideal_weather": act.get("ideal_weather", {}),
+        "weather_sigma": act.get("weather_sigma", {}),
+        "weather_dependence": act.get("weather_dependence", 0.5),
+        "urls": act.get("urls", []),
+        "description": act.get("description", ""),
+    })
 
   items = []
   for c in candidates:
     s, reasons = scorer.score(wx_vec, c)
+    if s < SCORE_MIN:
+      continue
     items.append({
         "id": str(uuid.uuid4()),
         "title": c["name"],
-        "when": f"{date_iso}T18:00:00-04:00",
+        "description": c.get("description", ""),
+        "when": f"{date_iso}T18:00:00-04:00",  # adjust if you localize
         "where": {
             "name": c["name"],
             "lat": c["lat"],
@@ -65,7 +75,7 @@ def _build_suggestions(lat: float, lng: float, date_iso: str):
     })
 
   items.sort(key=lambda x: x["score"], reverse=True)
-  return {"suggestions": items[:5], "meta": {"lat": lat, "lng": lng, "date": date_iso}}
+  return {"suggestions": items, "meta": {"lat": lat, "lng": lng, "date": date_iso}}
 
 
 # --- POST (primary) ---

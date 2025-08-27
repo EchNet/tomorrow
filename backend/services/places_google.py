@@ -264,7 +264,8 @@ class GooglePlacesClient:
       return rat * math.log1p(n)
 
     filtered.sort(key=_rank_key, reverse=True)
-    filtered = filtered[:limit]
+    if limit not in (None, 0, "0", ""):
+      filtered = filtered[:int(limit)]
 
     # 5) Enrich with details
     out = []

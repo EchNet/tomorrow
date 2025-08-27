@@ -20,7 +20,10 @@ ACTIVITY_JSON_SCHEMA = {
         },
         "description": {
             "type": "string",
-            "minLength": 12
+            "minLength": 40,
+            "maxLength": 280,
+            "description":
+            "Brief, action-oriented guidance: what to do there, how to experience it."
         },
         "where": {
             "type": "object",
