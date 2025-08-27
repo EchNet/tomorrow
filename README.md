@@ -24,10 +24,9 @@ tomorrow/
 │   ├── app.py
 │   ├── firebase_config.py
 │   └── routes/
-│       ├── location.py
-│       ├── suggestions.py
-│       ├── feedback.py
-│       └── history.py
+│       ├── (various)
+│   └── services/
+│       └── (various)
 │
 ├── frontend/
 │   ├── package.json
@@ -68,21 +67,21 @@ railway up --build
 
 ## Environment Variables (Railway)
 
-* PORT
+* `PORT`
 
-* FIREBASE_SERVICE_ACCOUNT_JSON
+* `FIREBASE_SERVICE_ACCOUNT_JSON`
 
-* GOOGLE_API_KEY
+* `GOOGLE_MAPS_API_KEY`
 
-* OPENWEATHER_API_KEY
+* `OPENWEATHER_API_KEY`
 
-* EVENTBRITE_API_KEY (optional)
+* `EVENTBRITE_API_KEY` (optional)
 
-* VITE_FIREBASE_API_KEY
+* `VITE_FIREBASE_API_KEY`
 
-* VITE_FIREBASE_AUTH_DOMAIN
+* `VITE_FIREBASE_AUTH_DOMAIN`
 
-* VITE_FIREBASE_PROJECT_ID
+* `VITE_FIREBASE_PROJECT_ID`
 
 ## Deployment on Railway
 
@@ -93,3 +92,17 @@ Link to your GitHub repo.
 Set the above ENV vars in Railway Settings.
 
 Deploy — Railway will auto-detect Docker (backend) and Node (frontend).
+
+## Dev TODOs
+
+* Add pagination/next page token to nearby() for broader coverage.
+
+* Use Distance Matrix API for accurate travel time.
+
+* Add category filters (museum/coffee/park) driven by user prefs.
+
+* Background job to warm the cache for common locations.
+
+* Log cache hits/misses and OpenAI token usage for cost control.
+
+* Caching: by Firestore index or Redis?

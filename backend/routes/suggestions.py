@@ -4,36 +4,66 @@ import json, math, os
 import uuid
 from datetime import datetime
 from flask import Blueprint, request, jsonify
-from ..services.places import PlacesProvider
 from ..services.scoring import RuleScorer
 from ..services.weather import get_weather_vector
+from ..services.places_google import GooglePlacesClient
+from ..services.activity_mapper import place_to_activity
 
 bp = Blueprint("suggestions", __name__, url_prefix="/api")
 
-places = PlacesProvider()
+gp = GooglePlacesClient()
 scorer = RuleScorer()
 
 
 def _build_suggestions(lat: float, lng: float, date_iso: str):
   wx_vec = get_weather_vector(lat, lng, date_iso)
+
+  # Pull real places, transform to activities via OpenAI, then adapt for scoring
+  raw_places = gp.search_activity_places(
+      lat,
+      lng,
+      radius_m=int(os.getenv("PLACES_RADIUS_M", "5000")),
+      per_type=int(os.getenv("PLACES_PER_TYPE", "6")),
+      keyword_each=int(os.getenv("PLACES_KEYWORD_EACH", "4")),
+      limit=int(os.getenv("PLACES_LIMIT", "30")),
+  )
+
+  candidates = []
+  for p in raw_places:
+    act = place_to_activity(p)
+    if act:
+      # Adapt 'act' to the shape scorer expects
+      candidates.append({
+          "name": act.get("title") or p.get("name"),
+          "lat": act.get("where", {}).get("lat", p.get("lat")),
+          "lng": act.get("where", {}).get("lng", p.get("lng")),
+          "drive_min": p.get("drive_min", 15),
+          "tags": act.get("tags", []),
+          "ideal_weather": act.get("ideal_weather", {}),
+          "weather_sigma": act.get("weather_sigma", {}),
+          "weather_dependence": act.get("weather_dependence", 0.5),
+          "urls": act.get("urls", []),
+      })
+
   items = []
-  for p in places.nearby(lat, lng):
-    s, reasons = scorer.score(wx_vec, p)
+  for c in candidates:
+    s, reasons = scorer.score(wx_vec, c)
     items.append({
         "id": str(uuid.uuid4()),
-        "title": p["name"],
+        "title": c["name"],
         "when": f"{date_iso}T18:00:00-04:00",
         "where": {
-            "name": p["name"],
-            "lat": p["lat"],
-            "lng": p["lng"]
+            "name": c["name"],
+            "lat": c["lat"],
+            "lng": c["lng"]
         },
         "duration_min": 90,
         "score": round(s, 3),
         "reasons": reasons,
-        "tags": p.get("tags", []),
-        "urls": p.get("urls", [])
+        "tags": c.get("tags", []),
+        "urls": c.get("urls", []),
     })
+
   items.sort(key=lambda x: x["score"], reverse=True)
   return {"suggestions": items[:5]}
 

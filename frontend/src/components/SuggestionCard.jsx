@@ -13,6 +13,7 @@ export default function SuggestionCard({ activity, item, onLike, onDislike }) {
   if (!a) return null;
 
   const title = typeof a.title === "string" ? a.title : a.title?.en || "Untitled";
+  const desc  = a.description || "";
   const where = a.where?.name || a.name || "";
   const when = a.when || a.time || "";
   const score = typeof a.score === "number" ? a.score.toFixed(2) : a.score_explain?.score?.toFixed?.(2);
@@ -23,6 +24,7 @@ export default function SuggestionCard({ activity, item, onLike, onDislike }) {
   return (
     <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow duration-200 p-5 border border-gray-100">
       <h3 className="text-xl font-semibold text-gray-800 mb-2">{title}</h3>
+      {!!desc && <p className="text-gray-700 text-sm mb-2">{desc}</p>}
 
       <div className="flex flex-wrap gap-3 text-sm text-gray-600 mb-3">
         {where && <span>📍 {where}</span>}

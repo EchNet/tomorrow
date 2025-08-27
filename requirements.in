@@ -1,9 +1,10 @@
-dotenv
 Flask
 flask-cors
 firebase-admin
 gunicorn
 google-cloud-firestore
-requests
+jsonschema>=4.17
+openai>=1.0.0
 python-dotenv
+requests
 yapf
