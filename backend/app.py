@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app, resource={r"/api*": {"origins": "*"}})
+CORS(app, resources={r"/api*": {"origins": "*"}})
 
 register_routes(app)
 
