@@ -1,12 +1,13 @@
 {
-  "name": "tomorrow-dev-tools",
+  "name": "tomorrow-mono",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": ">=18" },
   "scripts": {
-    "dev": "concurrently \"npm --prefix frontend run dev\" \"FLASK_APP=backend.app FLASK_RUN_PORT=8080 flask run --debug\""
+    "dev": "concurrently \"npm --prefix frontend run dev\" \"FLASK_APP=backend.app FLASK_RUN_PORT=8080 flask run --debug\"",
+    "heroku-postbuild": "NPM_CONFIG_PRODUCTION=false npm --prefix frontend ci && npm --prefix frontend run build"
   },
   "devDependencies": {
     "concurrently": "^9.2.0"
   }
 }
-
