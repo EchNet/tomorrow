@@ -12,6 +12,9 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
   const dateSaveSeq = useRef(0);
   const [saving, setSaving] = useState(false);
 
+  const hasLoc = coordsRef.current.lat != null && coordsRef.current.lng != null;
+  const typeaheadPlaceholder = hasLoc ? "New place" : "Search for a place…";
+
   const emit = (plan) => {
     setLocLabel(plan.label || "Your area");
     onPlanChange && onPlanChange(plan);
@@ -100,12 +103,12 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
   }, []);
 
   return (
-    <div className="flex flex-wrap gap-3 items-center p-3 bg-white/70 rounded-2xl border">
+    <div className="flex flex-wrap items-end gap-6 p-3 bg-white/70 rounded-2xl border">
       <div className="text-sm">
         <div className="font-medium">Plan for</div>
         <input
           type="date"
-          className="border rounded px-2 py-1 disabled:opacity-50"
+          className="border border-gray-300 rounded-lg px-3 h-10 text-sm"
           value={date}
           onChange={async (e) => {
             const next = e.target.value;
@@ -128,10 +131,29 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
       </div>
       <div className="text-sm">
         <div className="font-medium mb-1">Location</div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* location chip (left of input) */}
+          <span
+            className={
+              "inline-flex items-center gap-1 h-10 px-3 rounded-lg border text-sm " +
+              (hasLoc
+                ? "bg-gray-100 text-gray-800 border-gray-200"
+                : "bg-gray-50 text-gray-500 border-dashed border-gray-300")
+            }
+            title={hasLoc ? "Current location" : "No location set"}
+          >
+            <span aria-hidden>📍</span>
+            <span className="whitespace-nowrap">
+              {hasLoc ? (locLabel || "Your area") : "No location set"}
+            </span>
+          </span>
+
+          {/* typeahead input */}
           <LocationTypeahead
             biasLat={coordsRef.current.lat}
             biasLng={coordsRef.current.lng}
+            placeholder={typeaheadPlaceholder}
+            inputClassName="w-80 md:w-[28rem]"  // consistent size, tweak as you like
             onSelect={async (place) => {
               await savePlanWithTz({
                 lat: place.lat,
@@ -139,15 +161,14 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
                 label: place.label || place.name,
               });
             }}
-            placeholder="Search for a place…"
           />
-          <span className="text-xs px-2 py-1 rounded bg-gray-100">
-            {locLabel}
-          </span>
+
+          {/* inline 'Use my location' */}
           <button
             onClick={useBrowserLocation}
-            className="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300"
             disabled={busy}
+            className="h-10 px-3 rounded-lg bg-gray-200 hover:bg-gray-300 text-sm whitespace-nowrap disabled:opacity-50"
+            title="Detect your current location"
           >
             Use my location
           </button>
