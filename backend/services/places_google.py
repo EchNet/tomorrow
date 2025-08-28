@@ -1,6 +1,8 @@
 # backend/services/places_google.py
-import os, time, math, requests, re
+import os, time, logging, math, requests, re
 from typing import Dict, Any, List, Iterable
+
+logger = logging.getLogger(__name__)
 
 GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY")
 PLACES_BASE = "https://maps.googleapis.com/maps/api/place"
@@ -83,6 +85,7 @@ def _get(path: str, params: Dict[str, Any]) -> Dict[str, Any]:
   if not GOOGLE_MAPS_API_KEY:
     raise GooglePlacesError("GOOGLE_MAPS_API_KEY not set")
   qp = dict(params)
+  logger.info(f"GET {qp}")
   qp["key"] = GOOGLE_MAPS_API_KEY
   r = requests.get(f"{PLACES_BASE}/{path}/json", params=qp, timeout=8)
   r.raise_for_status()
@@ -90,6 +93,7 @@ def _get(path: str, params: Dict[str, Any]) -> Dict[str, Any]:
   if data.get("status") not in ("OK", "ZERO_RESULTS"):
     raise GooglePlacesError(
         f"Places API error: {data.get('status')}: {data.get('error_message')}")
+  logger.info(f"GOT {data}")
   return data
 
 
@@ -107,39 +111,52 @@ def estimate_drive_min_kph(distance_km: float, avg_kph: float = 35.0) -> int:
 
 
 # ---------- Config (env-overridable) ----------
-def _csv_env(name: str, default: str) -> List[str]:
-  v = os.getenv(name, default)
-  return [s.strip() for s in v.split(",") if s.strip()]
+def _csv_env(name, default):
+  return [s.strip() for s in (os.getenv(name, default) or "").split(",") if s.strip()]
 
 
-# Strong allow-list of activity-ish place types (add/remove via env)
-_ALLOWED_TYPES = _csv_env(
-    "PLACES_ALLOWED_TYPES", "park,tourist_attraction,museum,art_gallery,library,aquarium,zoo,"
-    "movie_theater,bowling_alley,amusement_park,stadium,campground,rv_park,gym,natural_feature")
-
-# Hard exclusions (restaurants, lodging, retail, etc.)
-_EXCLUDED_TYPES = set(
-    _csv_env(
-        "PLACES_EXCLUDED_TYPES",
-        "restaurant,cafe,bar,night_club,bakery,meal_takeaway,meal_delivery,food,"
-        "lodging,hotel,motel,store,supermarket,grocery_or_supermarket,shopping_mall,pharmacy"))
+# Generic buckets that shouldn’t be the only types
+_GENERIC_TYPES = {"point_of_interest", "establishment", "premise"}
 
 # Keyword boosters to catch trails / niche activities (Text Search)
 _KEYWORDS = _csv_env(
     "PLACES_KEYWORDS",
     "trail,hiking trail,bike trail,climbing gym,escape room,trampoline park,arcade,go kart,mini golf,kayak rental"
 )
+
+# ✅ Keep: activity-ish places (feel free to tune)
+_ALLOWED_TYPES = set(
+    _csv_env(
+        "PLACES_ALLOWED_TYPES", "park,tourist_attraction,museum,art_gallery,library,aquarium,zoo,"
+        "movie_theater,bowling_alley,amusement_park,stadium,campground,rv_park,"
+        "natural_feature,trail,visitor_center,hiking_area"))
+
+# ⛔ Hard-exclude: gyms/spas/health & civic/faith/government/education
+_HARD_EXCLUDE = set(
+    _csv_env(
+        "PLACES_HARD_EXCLUDE",
+        "gym,spa,physiotherapist,doctor,hospital,dentist,drugstore,beauty_salon,"
+        "city_hall,local_government_office,courthouse,police,fire_station,embassy,post_office,"
+        "church,place_of_worship,cemetery,funeral_home,school,university,bank,real_estate_agency,lawyer,accounting"
+    ))
+
 _NAME_EXCLUDE_PAT = re.compile(
-    r"(hotel|motel|inn|resort|restaurant|cafe|bar|grill|diner|pizza|coffee)", re.I)
+    r"\b(gym|fitness|health club|spa|salon|church|chapel|ministr|temple)\b", re.I)
 
 
 def _is_activity_place(types: Iterable[str], name: str | None) -> bool:
   ts = set(types or [])
-  if ts & _EXCLUDED_TYPES:  # any bad type ⇒ drop
+  if ts & _HARD_EXCLUDE:  # any forbidden type
     return False
-  if name and _NAME_EXCLUDE_PAT.search(name):
+  if name and _NAME_EXCLUDE_PAT.search(name):  # obvious unwanted names
     return False
-  return True
+  # Must have at least one “real” allowed type (not just generic flags)
+  if (ts & _ALLOWED_TYPES):
+    return True
+  # Reject if it’s only generic types like point_of_interest/establishment
+  if ts and ts <= _GENERIC_TYPES:
+    return False
+  return False
 
 
 class GooglePlacesClient:

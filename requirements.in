@@ -1,8 +1,8 @@
 Flask
 flask-cors
-firebase-admin
+firebase-admin>=6.6
 gunicorn
-google-cloud-firestore
+google-cloud-firestore>=2.16
 jsonschema>=4.17
 openai>=1.0.0
 python-dotenv

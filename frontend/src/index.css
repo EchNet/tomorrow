@@ -6,3 +6,33 @@
 body {
   @apply bg-gray-50 text-gray-900;
 }
+
+:root{
+  /* Tweak these to match your app */
+  --app-bg: #fffffd;         /* your page background color */
+  --brand-blue: #dbeafe;     /* light blue used elsewhere in the UI */
+}
+
+body{ background: var(--app-bg); }
+
+.tomorrow-hero { /* full-width bar behind the word */
+  background: var(--brand-blue);
+  display: flex;
+  justify-content: center;
+  padding: 12px 1rem 0;
+}
+
+.tomorrow-word{
+  /* width rule: ≤1024px, else fill viewport minus side padding */
+  width: min(1024px, calc(100vw - 2rem));
+  margin: 0 auto -10px;
+  text-align: center;
+  color: var(--app-bg);        /* letters match page background */
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+  /* responsive size: fills smaller screens, capped on large */
+  font-size: clamp(48px, 12vw, 128px);
+  transform: translateY(6px);  /* tiny downward offset for the meld effect */
+}

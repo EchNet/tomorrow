@@ -9,10 +9,6 @@ ACTIVITY_JSON_SCHEMA = {
     "object",
     "additionalProperties":
     False,
-    "required": [
-        "title", "description", "where", "tags", "urls", "ideal_weather", "weather_sigma",
-        "weather_dependence"
-    ],
     "properties": {
         "title": {
             "type": "string",
@@ -22,16 +18,15 @@ ACTIVITY_JSON_SCHEMA = {
             "type": "string",
             "minLength": 40,
             "maxLength": 280,
-            "description":
-            "Brief, action-oriented guidance: what to do there, how to experience it."
+            "description": "Action-oriented: what to do there (40–160 words)."
         },
         "where": {
             "type": "object",
-            "required": ["name", "lat", "lng"],
             "additionalProperties": False,
             "properties": {
                 "name": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                 },
                 "lat": {
                     "type": "number",
@@ -43,7 +38,8 @@ ACTIVITY_JSON_SCHEMA = {
                     "minimum": -180,
                     "maximum": 180
                 }
-            }
+            },
+            "required": ["name", "lat", "lng"]
         },
         "duration_min": {
             "type": "integer",
@@ -61,7 +57,6 @@ ACTIVITY_JSON_SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "required": ["type", "href"],
                 "additionalProperties": False,
                 "properties": {
                     "type": {
@@ -73,13 +68,16 @@ ACTIVITY_JSON_SCHEMA = {
                         ]
                     },
                     "title": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                     },
+                    # OpenAI strict validator rejects format:"uri"; use a simple http(s) pattern.
                     "href": {
                         "type": "string",
-                        "format": "uri"
+                        "pattern": "^https?://.+"
                     }
-                }
+                },
+                "required": ["type", "title", "href"]
             }
         },
         "ideal_weather": {
@@ -101,7 +99,8 @@ ACTIVITY_JSON_SCHEMA = {
                 "humidity_pct": {
                     "type": "number"
                 }
-            }
+            },
+            "required": ["temp_c", "wind_kph", "precip_mm", "cloud_pct", "humidity_pct"]
         },
         "weather_sigma": {
             "type": "object",
@@ -122,12 +121,18 @@ ACTIVITY_JSON_SCHEMA = {
                 "humidity_pct": {
                     "type": "number"
                 }
-            }
+            },
+            "required": ["temp_c", "wind_kph", "precip_mm", "cloud_pct", "humidity_pct"]
         },
         "weather_dependence": {
             "type": "number",
             "minimum": 0.0,
             "maximum": 1.0
         }
-    }
+    },
+    # With strict:true, every top-level property in "properties" should be listed here too.
+    "required": [
+        "title", "description", "where", "duration_min", "tags", "urls", "ideal_weather",
+        "weather_sigma", "weather_dependence"
+    ]
 }

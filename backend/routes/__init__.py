@@ -1,18 +1,18 @@
 # backend/routes/__init__.py
 
-from .feedback import bp as feedback_bp
-from .geocode import bp as geocode_bp
-from .history import bp as history_bp
-from .location import bp as location_bp
-from .places import bp as places_bp
-from .plan import bp as plan_bp
-from .suggestions import bp as suggestions_bp
-from .timezone import bp as timezone_bp
-from .weather import bp as weather_bp
-from .general import register_general_routes
-
 
 def register_routes(app):
+  from .feedback import bp as feedback_bp
+  from .geocode import bp as geocode_bp
+  from .history import bp as history_bp
+  from .location import bp as location_bp
+  from .places import bp as places_bp
+  from .plan import bp as plan_bp
+  from .suggestions import bp as suggestions_bp
+  from .timezone import bp as timezone_bp
+  from .weather import bp as weather_bp
+  from .general import register_general_routes
+
   app.register_blueprint(feedback_bp)
   app.register_blueprint(geocode_bp)
   app.register_blueprint(history_bp)

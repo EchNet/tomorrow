@@ -1,0 +1,69 @@
+# config.py
+import os
+import sys
+
+
+class BaseConfig:
+  CORS_ALLOWED_ORIGINS = []
+  DATABASE_URL = "postgresql://localhost:5432/d20gears"
+  ENTITY_BACKEND = "local"
+  GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+  GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+  PORT = 5001
+  REDIS_URL = None
+  SECRET_KEY = os.getenv("SECRET_KEY") or "default-secret"
+  SERVE_STATIC = False
+  TESTING = False
+  USE_CELERY = False
+  VERBOSE = os.getenv("VERBOSE") == "1"
+
+
+class DevelopmentConfig(BaseConfig):
+  DEBUG = True
+  ENV = "dev"
+  CORS_ALLOWED_ORIGINS = [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "http://localhost:5001",
+      "http://127.0.0.1:5001",
+  ]
+
+
+dev = DevelopmentConfig
+
+
+class TestConfig(BaseConfig):
+  DATABASE_URL = "postgresql://localhost:5432/d20gears_test"
+  DEBUG = True
+  ENV = "test"
+  TESTING = True
+
+
+test = TestConfig
+
+
+class StagingConfig(BaseConfig):
+  DEBUG = False
+  ENV = "staging"
+  SERVE_STATIC = True
+  USE_CELERY = True
+
+
+staging = StagingConfig
+
+
+class ProductionConfig(BaseConfig):
+  DEBUG = False
+  ENV = "production"
+  SERVE_STATIC = True
+  USE_CELERY = True
+  DATABASE_URL = "postgresql://placeholder"
+
+
+production = ProductionConfig
+
+
+def get_app_config():
+  this_module = sys.modules[__name__]
+  config_key = os.getenv("APP_CONFIG", "DevelopmentConfig")
+  return getattr(this_module, config_key)

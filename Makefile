@@ -23,4 +23,4 @@ run-back-prod: requirements.flag
 	DEMO_MODE=1 gunicorn --reload --bind 0.0.0.0:8080 backend.app:app
 
 tomorrow.zip:
-	zip -r tomorrow.zip . -x "./venv/*" "*/node_modules/*" "./node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"
+	zip -r tomorrow.zip . -x "./venv/*" "*/.env" "*/node_modules/*" "./node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"

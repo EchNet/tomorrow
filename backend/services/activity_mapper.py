@@ -1,44 +1,46 @@
 # backend/services/activity_mapper.py
-import os, re, json, time, hashlib
+import os, re, json, time, hashlib, logging
 from typing import Any, Dict
 from datetime import datetime, timedelta, timezone
+from jsonschema import validate, ValidationError
+from openai import OpenAI
 
-from ..firebase_config import db
+from ..firebase_config import get_db
 from ..models.activity_schema import ACTIVITY_JSON_SCHEMA
 
-try:
-  from jsonschema import validate, ValidationError
-  _HAS_JSONSCHEMA = True
-except Exception:
-  _HAS_JSONSCHEMA = False
-
-try:
-  from openai import OpenAI
-  _OPENAI_OK = True
-except Exception:
-  _OPENAI_OK = False
-
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 CACHE_TTL_HOURS = int(os.getenv("ACTIVITY_CACHE_TTL_HOURS", "168"))  # 7 days default
 
-import re
+logger = logging.getLogger(__name__)
+
+# verbs that suggest an activity (not a landmark blurb)
+_ACTION_VERBS = r"(walk|hike|explore|climb|ride|paddle|kayak|cycle|bike|stroll|wander|tour|sketch|photograph|picnic|watch|listen|follow|descend|ascend|loop|sample|try|rent|launch|paddle|cast|observe|spot|visit|learn)"
+_BAD_PHRASES = re.compile(
+    r"( is a (museum|point of interest|establishment)\b|^located at\b|^address:| USA\b|\b\d{5}(-\d{4})?\b)",
+    re.I)
 
 
 def _is_lame_desc(activity: Dict[str, Any], place: Dict[str, Any]) -> bool:
+  # TODO: Keep track of descriptions that get discarded.
   name = (activity.get("title") or place.get("name") or "").strip().lower()
   desc = (activity.get("description") or "").strip()
-  if not desc: return True
-  if desc.lower() == name: return True
   if len(desc) < 40: return True
-  if re.match(r"^\s*(welcome to|about|located at)\b", desc, re.I): return True
-  return False
+  if desc.lower() == name: return True
+  if _BAD_PHRASES.search(desc): return True
+  # require at least two action verbs
+  hits = re.findall(_ACTION_VERBS, desc, flags=re.I)
+  return len(hits) < 2
+
+
+def get_openai_client():
+  OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+  if not OPENAI_API_KEY:
+    raise KeyError("Configuration errror: must define OPENAI_API_KEY")
+  return OpenAI(api_key=OPENAI_API_KEY)
 
 
 def _enrich_description_ai(place: Dict[str, Any], activity: Dict[str, Any]) -> str | None:
-  if not _OPENAI_OK or not OPENAI_API_KEY:
-    return None
   try:
-    client = OpenAI(api_key=OPENAI_API_KEY)
+    client = get_openai_client()
     system = ("Write one short, vivid, action-oriented description for a leisure activity. "
               "Second-person, concrete verbs, 40–160 words, no emojis/markdown. "
               "Focus on what to do once there (sequence or tips).")
@@ -104,6 +106,7 @@ def _fingerprint_place(p: Dict[str, Any]) -> str:
 
 
 def _cache_doc_ref(place_id: str):
+  db = get_db()
   return db.collection("activities_by_place").document(place_id)
 
 
@@ -151,102 +154,50 @@ def _validate_or_fix(activity: Dict[str, Any], place: Dict[str, Any]) -> Dict[st
   # Guarantee description and minimal fields before validation
   if not activity.get("description") or len(activity["description"].strip()) < 12:
     activity["description"] = _coalesce_description(place)
-  if _HAS_JSONSCHEMA:
-    try:
-      validate(activity, ACTIVITY_JSON_SCHEMA)
-    except ValidationError:
-      # last resort: ensure required keys exist with safe defaults
-      activity.setdefault("title", place.get("name", "Activity"))
-      activity.setdefault("where", {
-          "name": place.get("name", ""),
-          "lat": place.get("lat"),
-          "lng": place.get("lng")
-      })
-      activity.setdefault("tags", ["outdoors"])
-      activity.setdefault("urls", [])
-      activity.setdefault("ideal_weather", {
-          "temp_c": 22,
-          "wind_kph": 5,
-          "precip_mm": 0,
-          "cloud_pct": 30,
-          "humidity_pct": 50
-      })
-      activity.setdefault("weather_sigma", {
-          "temp_c": 8,
-          "wind_kph": 20,
-          "precip_mm": 10,
-          "cloud_pct": 40,
-          "humidity_pct": 25
-      })
-      activity.setdefault("weather_dependence", 0.5)
+  try:
+    validate(activity, ACTIVITY_JSON_SCHEMA)
+  except ValidationError:
+    # last resort: ensure required keys exist with safe defaults
+    activity.setdefault("title", place.get("name", "Activity"))
+    activity.setdefault("where", {
+        "name": place.get("name", ""),
+        "lat": place.get("lat"),
+        "lng": place.get("lng")
+    })
+    activity.setdefault("tags", ["outdoors"])
+    activity.setdefault("urls", [])
+    activity.setdefault("ideal_weather", {
+        "temp_c": 22,
+        "wind_kph": 5,
+        "precip_mm": 0,
+        "cloud_pct": 30,
+        "humidity_pct": 50
+    })
+    activity.setdefault("weather_sigma", {
+        "temp_c": 8,
+        "wind_kph": 20,
+        "precip_mm": 10,
+        "cloud_pct": 40,
+        "humidity_pct": 25
+    })
+    activity.setdefault("weather_dependence", 0.5)
   return activity
 
 
-def _fallback_activity(place: Dict[str, Any]) -> Dict[str, Any]:
-  indoorish = any(t in place.get("types", [])
-                  for t in ("museum", "art_gallery", "restaurant", "cafe", "shopping_mall"))
-  return {
-      "title":
-      place.get("name") or "Local spot",
-      "description":
-      _coalesce_description(place),
-      "where": {
-          "name": place.get("name") or "",
-          "lat": place.get("lat"),
-          "lng": place.get("lng")
-      },
-      "duration_min":
-      90,
-      "tags": ["indoors"] if indoorish else ["outdoors"],
-      "urls": [
-          *([{
-              "type": "website",
-              "title": "Website",
-              "href": place["website"]
-          }] if place.get("website") else []),
-          *([{
-              "type": "map",
-              "title": "Map",
-              "href": place["maps_url"]
-          }] if place.get("maps_url") else []),
-      ],
-      "ideal_weather": ({
-          "temp_c": 22,
-          "wind_kph": 5,
-          "precip_mm": 0,
-          "cloud_pct": 30,
-          "humidity_pct": 50
-      } if not indoorish else {
-          "temp_c": 21,
-          "wind_kph": 40,
-          "precip_mm": 20,
-          "cloud_pct": 80,
-          "humidity_pct": 60
-      }),
-      "weather_sigma": {
-          "temp_c": 8,
-          "wind_kph": 20,
-          "precip_mm": 10,
-          "cloud_pct": 40,
-          "humidity_pct": 25
-      },
-      "weather_dependence":
-      0.2 if indoorish else 0.8,
-  }
-
-
 def _openai_map_place(place: Dict[str, Any]) -> Dict[str, Any]:
-  if not _OPENAI_OK or not OPENAI_API_KEY:
-    return _fallback_activity(place)
 
-  client = OpenAI(api_key=OPENAI_API_KEY)
+  client = get_openai_client()
   # Use a model that supports Structured Outputs
   model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
-  system = ("You convert a Google Place into a leisure 'Activity' JSON object.\n"
-            "The output MUST strictly conform to the provided JSON Schema—no extra fields, "
-            "no prose, just a single JSON object. Choose reasonable duration, tags, and "
-            "weather preferences. Prefer the place website and Google Maps URL in urls[].")
+  system = (
+      "You convert a Google Place into a leisure 'Activity' JSON object.\n"
+      "The 'description' must tell the user WHAT TO DO there in 40–160 words: "
+      "give 2–3 concrete actions or a short sequence (imperatives), not a landmark blurb or address. "
+      "Avoid phrases like 'is a museum/point of interest/establishment' or street addresses. "
+      "If you cannot propose a distinct visitor activity a typical person can do in ~60–120 minutes, "
+      "produce your best attempt but it WILL be discarded; do not invent amenities that obviously aren't plausible."
+  )
 
   user_payload = {
       "google_place": place,
@@ -254,68 +205,74 @@ def _openai_map_place(place: Dict[str, Any]) -> Dict[str, Any]:
       ACTIVITY_JSON_SCHEMA  # for reference; the real enforcement is response_format below
   }
 
-  try:
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": system
-            },
-            {
-                "role": "user",
-                "content": json.dumps(user_payload, ensure_ascii=False)
-            },
-        ],
-        response_format={
-            "type": "json_schema",
-            "json_schema": {
-                "name": "activity_schema",
-                "schema": ACTIVITY_JSON_SCHEMA,
-                "strict": True,
-            },
-        },
-        temperature=0.2,
-    )
-    text = resp.choices[0].message.content
-    return json.loads(text)
-  except Exception:
-    # Stay resilient if parsing or API fails
-    return _fallback_activity(place)
+  resp = client.chat.completions.create(
+      model=model,
+      messages=[
+          {
+              "role": "system",
+              "content": system
+          },
+          {
+              "role": "user",
+              "content": json.dumps(user_payload, ensure_ascii=False)
+          },
+      ],
+      response_format={
+          "type": "json_schema",
+          "json_schema": {
+              "name": "activity_schema",
+              "schema": ACTIVITY_JSON_SCHEMA,
+              "strict": True,
+          },
+      },
+      temperature=0.2,
+  )
+  text = resp.choices[0].message.content
+  return json.loads(text)
 
 
 def place_to_activity(place: Dict[str, Any]) -> Dict[str, Any] | None:
-  """Returns an activity dict or None if description quality bar not met (when AI available)."""
+  logger.info(f"place_to_activity name={place['name']} id={place['place_id']}")
+  # Fast-reject forbidden types at the mapper too (belt & suspenders)
+  if set(place.get("types", [])) & {
+      "gym", "spa", "physiotherapist", "doctor", "hospital", "dentist", "drugstore",
+      "beauty_salon", "city_hall", "local_government_office", "courthouse", "police",
+      "fire_station", "embassy", "post_office", "church", "place_of_worship", "cemetery",
+      "funeral_home", "school", "university", "bank", "real_estate_agency", "lawyer", "accounting"
+  }:
+    logger.info(f"REJECTED by poison type {place.get('types')}")
+    return None
+
   fp = _fingerprint_place(place)
   cached = _load_cache(place["place_id"])
-
   if cached and cached.get("fingerprint") == fp and cached.get("activity"):
     act = cached["activity"]
-    # If AI is available and the cached desc is lame, try to improve; else discard.
-    if _OPENAI_OK and OPENAI_API_KEY and _is_lame_desc(act, place):
+    logger.info(f"  Using cached")
+    if _is_lame_desc(act, place):
+      logger.info(f"  Is lame, try to enrich.")
       better = _enrich_description_ai(place, act)
-      if better and len(better.strip()) >= 40 and better.strip().lower() != (act.get(
-          "title", "").strip().lower()):
-        act["description"] = better.strip()
-        _save_cache(place["place_id"], fp, act)
-      else:
-        return None  # discard this place
+      if not better or _is_lame_desc({"description": better, **act}, place):
+        logger.info(f"  Discard cached dud")
+        return None  # discard cached dud
+      act["description"] = better.strip()
+      _save_cache(place["place_id"], fp, act)
     return act
 
-  # fresh mapping
+  # Fresh map
   activity = _openai_map_place(place)
+  logger.info(f"Convert to activity")
 
-  # Require a strong description when AI is available
-  if _OPENAI_OK and OPENAI_API_KEY and _is_lame_desc(activity, place):
+  # Try to enforce quality
+  if _is_lame_desc(activity, place):
     better = _enrich_description_ai(place, activity)
-    if better and len(better.strip()) >= 40 and better.strip().lower() != (activity.get(
-        "title", "").strip().lower()):
-      activity["description"] = better.strip()
-    else:
-      return None  # discard
+    if not better or _is_lame_desc({"description": better, **activity}, place):
+      logger.info(f"  Is lame")
+      return None  # discard this place entirely
+    activity["description"] = better.strip()
 
-  # If AI is not available (dev/offline), keep the fallback you already generate.
-  # Ensure URLs still get included:
+  logger.info(f"Made it to the home stretch")
+
+  # (Your existing ensure URLs logic…)
   activity.setdefault("urls", [])
   if place.get("website") and not any(
       u.get("href") == place["website"] for u in activity["urls"]):
