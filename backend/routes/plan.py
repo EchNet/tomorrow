@@ -1,7 +1,6 @@
 # backend/routes/plan.py
 import os
 from flask import Blueprint, request, jsonify
-from ..firebase_config import get_db
 from ..services.places_google import reverse_geocode_label
 
 bp = Blueprint("plan", __name__, url_prefix="/api")
@@ -33,19 +32,15 @@ def post_plan():
       "label": label,
       "prefs": j.get("prefs") or {},
   }
-  db = get_db()
-  db.collection("plans").document(user_id).set(plan, merge=True)
+  # TODO: save plan.
   return jsonify(plan)
 
 
 @bp.get("/plan")
 def get_plan():
   user_id = request.args.get("user_id") or "demo"
-  db = get_db()
-  doc = db.collection("plans").document(user_id).get()
-  if not doc.exists:
-    return jsonify({"error": "not_found"}), 404
-  return jsonify(doc.to_dict())
+  # TODO: fetch plan.
+  return jsonify({})
 
 
 # Toggle dev reset endpoints with an env flag
@@ -59,8 +54,7 @@ def delete_plan():
                                             or {}).get("user_id") or "demo"
   if not _DEV_RESET_ENABLED:
     return jsonify({"error": "plan delete disabled"}), 403
-  db = get_db()
-  db.collection("plans").document(user_id).delete()
+  # TODO: delete plan
   return jsonify({"ok": True, "deleted_user_id": user_id})
 
 
@@ -70,6 +64,5 @@ def dev_reset_plan():
   if not _DEV_RESET_ENABLED:
     return jsonify({"error": "plan delete disabled"}), 403
   user_id = request.args.get("user_id") or "demo"
-  db = get_db()
-  db.collection("plans").document(user_id).delete()
+  # TODO: reset plan.
   return jsonify({"ok": True, "deleted_user_id": user_id})

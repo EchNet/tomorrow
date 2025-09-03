@@ -19,10 +19,10 @@ from .routes import register_routes
 
 register_routes(app)
 
-from .firebase_config import verify_firestore
+from .auth_dev import bp as auth_bp
 
-with app.app_context():
-  verify_firestore()
+app.secret_key = os.getenv("SECRET_KEY", "dev-secret")
+app.register_blueprint(auth_bp)
 
 if __name__ == "__main__":
   app.run(host="0.0.0.0", port=int(os.getenv("PORT", 8080)))

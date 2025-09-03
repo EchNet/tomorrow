@@ -1,7 +1,5 @@
 from flask import Blueprint, request, jsonify
 
-from backend.firebase_config import get_db
-
 bp = Blueprint("location", __name__)
 
 
@@ -11,10 +9,5 @@ def set_location():
   user_id = data["user_id"]
   loc = data["location"]  # {lat, lng, date}
   lang = request.headers.get("Accept-Language", "en")
-  db = get_db()
-  db.collection("users").document(user_id).set({
-      "last_location": loc,
-      "preferred_language": lang
-  },
-                                               merge=True)
+  # TODO: save last_location, preferred_language(?).
   return jsonify({"success": True}), 200

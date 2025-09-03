@@ -1,5 +1,4 @@
 from flask import Blueprint, request, jsonify
-from backend.firebase_config import get_db
 
 bp = Blueprint("feedback", __name__)
 
@@ -10,6 +9,5 @@ def post_feedback():
   user_id = data["user_id"]
   act_id = data["activity_id"]
   liked = data["liked"]
-  db = get_db()
-  db.collection("suggestions").document(user_id).set({act_id: {"feedback": liked}}, merge=True)
+  # TODO: save feedback
   return jsonify({"success": True}), 200

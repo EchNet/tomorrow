@@ -1,8 +1,6 @@
 from flask import Blueprint, request, jsonify
 import os
 
-from backend.firebase_config import get_db
-
 bp = Blueprint("history", __name__)
 
 _DEMO_HISTORY = ["walk_park", "coffee_tasting"]
@@ -16,9 +14,9 @@ def get_history():
 
   try:
     user_id = request.args.get("user_id")
-    db = get_db()
-    docs = db.collection("suggestions").document(user_id).get().to_dict() or {}
-    liked = [aid for aid, v in docs.items() if v.get("feedback") is True]
+    # TODO: fetch likes
+    #liked = [aid for aid, v in docs.items() if v.get("feedback") is True]
+    liked = []
     return jsonify(liked), 200
   except Exception:
     return jsonify(_DEMO_HISTORY), 200

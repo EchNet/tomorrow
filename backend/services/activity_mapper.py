@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 from jsonschema import validate, ValidationError
 from openai import OpenAI
 
-from ..firebase_config import get_db
 from ..models.activity_schema import ACTIVITY_JSON_SCHEMA
 
 CACHE_TTL_HOURS = int(os.getenv("ACTIVITY_CACHE_TTL_HOURS", "168"))  # 7 days default
@@ -105,15 +104,7 @@ def _fingerprint_place(p: Dict[str, Any]) -> str:
   return h
 
 
-def _cache_doc_ref(place_id: str):
-  db = get_db()
-  return db.collection("activities_by_place").document(place_id)
-
-
 def _load_cache(place_id: str) -> Dict[str, Any] | None:
-  doc = _cache_doc_ref(place_id).get()
-  if not doc.exists:
-    return None
   data = doc.to_dict() or {}
   # TTL check
   ts = data.get("updated_at")
@@ -124,17 +115,6 @@ def _load_cache(place_id: str) -> Dict[str, Any] | None:
   if age > timedelta(hours=CACHE_TTL_HOURS):
     return None
   return data
-
-
-def _save_cache(place_id: str, fingerprint: str, activity: Dict[str, Any]):
-  _cache_doc_ref(place_id).set(
-      {
-          "place_id": place_id,
-          "fingerprint": fingerprint,
-          "activity": activity,
-          "updated_at": datetime.now(timezone.utc),
-      },
-      merge=True)
 
 
 def _coalesce_description(place: Dict[str, Any]) -> str:
@@ -255,7 +235,6 @@ def place_to_activity(place: Dict[str, Any]) -> Dict[str, Any] | None:
         logger.info(f"  Discard cached dud")
         return None  # discard cached dud
       act["description"] = better.strip()
-      _save_cache(place["place_id"], fp, act)
     return act
 
   # Fresh map
@@ -281,5 +260,4 @@ def place_to_activity(place: Dict[str, Any]) -> Dict[str, Any] | None:
       u.get("href") == place["maps_url"] for u in activity["urls"]):
     activity["urls"].append({"type": "map", "title": "Map", "href": place["maps_url"]})
 
-  _save_cache(place["place_id"], fp, activity)
   return activity

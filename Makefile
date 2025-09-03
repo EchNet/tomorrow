@@ -1,12 +1,13 @@
 # Make commands for development
-# 
-# `make run-back` runs the server, listening on port 8080.
 
 PIP=pip
 PYTHON=python
 
 run-dev: setup-back
-	npm run dev
+	npx concurrently -k -n "WEB,API,WORKER" -c "cyan.bold,magenta.bold,green.bold" \
+	   "npm --prefix frontend run dev" \
+	   "cd backend && export FLASK_APP=app:app FLASK_DEBUG=1 && flask run --port 8000" \
+	   "PYTHONPATH=backend celery -A celery_app.celery worker -Q search -P solo -l INFO"
 
 setup-back: requirements.flag
 
