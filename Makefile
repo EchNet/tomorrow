@@ -6,8 +6,9 @@ PYTHON=python
 run-dev: setup-back
 	npx concurrently -k -n "WEB,API,WORKER" -c "cyan.bold,magenta.bold,green.bold" \
 	   "npm --prefix frontend run dev" \
-	   "cd backend && export FLASK_APP=app:app FLASK_DEBUG=1 && flask run --port 8000" \
-	   "PYTHONPATH=backend celery -A celery_app.celery worker -Q search -P solo -l INFO"
+	   "watchmedo auto-restart --directory=backend --pattern="*.py" --recursive -- \
+	       $(PYTHON) -m backend.runserver" \
+	   "celery -A backend.celery_app.celery worker -Q tomorrow -P solo -l INFO"
 
 setup-back: requirements.flag
 
@@ -21,7 +22,7 @@ requirements.txt: requirements.in
 	$(PIP) freeze >> requirements.txt
 
 run-back-prod: requirements.flag
-	DEMO_MODE=1 gunicorn --reload --bind 0.0.0.0:8080 backend.app:app
+	gunicorn -k eventlet -w 1 'backend.runserver:app'
 
 tomorrow.zip:
 	zip -r tomorrow.zip . -x "./venv/*" "*/.env" "*/node_modules/*" "./node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"

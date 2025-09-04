@@ -1,21 +1,29 @@
 from flask import Blueprint
 from flask_sock import Sock
-import os, redis, json, time
+import redis, json, time
+
+from ..config import get_app_config
+
+ws_bp = Blueprint("ws", __name__)
 
 sock = Sock()
-ws_bp = Blueprint("ws", __name__)
-r = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
+
+
+def get_my_redis():
+  app_config = get_app_config()
+  return redis.from_url(app_config.REDIS_URL)
 
 
 @sock.route("/ws/circuits/<cid>")
 def ws_circuit(ws, cid):
   stream = f"stream:circuit:{cid}"
+  my_redis = create_my_redis()
   last_id = "0-0"  # read from the beginning; or "$" for only new
   ws.send(json.dumps({"event": "connected"}))
   while True:
     if not ws.connected: break
     # block until events arrive; 5s timeout to allow ping/close checks
-    resp = r.xread({stream: last_id}, count=50, block=5000)
+    resp = my_redis.xread({stream: last_id}, count=50, block=5000)
     if not resp:
       continue
     _, entries = resp[0]

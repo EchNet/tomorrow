@@ -1,11 +1,14 @@
 celery
 celery[redis]
+eventlet
 Flask
 flask-cors
+flask-socketio
 gunicorn
 jsonschema>=4.17
 openai>=1.0.0
 python-dotenv
 redis
 requests
+watchdog
 yapf

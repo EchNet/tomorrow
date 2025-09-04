@@ -1,6 +1,8 @@
 import json, os, redis
 
-r = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
+from .config import get_app_config()
+
+r = redis.from_url(get_app_config().REDIS_URL)
 
 
 class Store:

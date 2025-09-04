@@ -10,7 +10,7 @@ class BaseConfig:
   GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
   GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
   PORT = 5001
-  REDIS_URL = None
+  REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
   SECRET_KEY = os.getenv("SECRET_KEY") or "default-secret"
   SERVE_STATIC = False
   TESTING = False
@@ -37,6 +37,7 @@ class TestConfig(BaseConfig):
   DEBUG = True
   ENV = "test"
   TESTING = True
+  CORS_ALLOWED_ORIGINS = "*"
 
 
 test = TestConfig

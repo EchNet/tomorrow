@@ -2,6 +2,7 @@
 
 
 def register_routes(app):
+  from .circuits import bp as circuits_bp
   from .feedback import bp as feedback_bp
   from .geocode import bp as geocode_bp
   from .history import bp as history_bp
@@ -13,6 +14,7 @@ def register_routes(app):
   from .weather import bp as weather_bp
   from .general import register_general_routes
 
+  app.register_blueprint(circuits_bp)
   app.register_blueprint(feedback_bp)
   app.register_blueprint(geocode_bp)
   app.register_blueprint(history_bp)
@@ -23,3 +25,7 @@ def register_routes(app):
   app.register_blueprint(timezone_bp)
   app.register_blueprint(weather_bp)
   register_general_routes(app)
+
+  if app.config.get("DEBUG"):
+    from .debug_emit import bp as debug_emit_bp
+    app.register_blueprint(debug_emit_bp)

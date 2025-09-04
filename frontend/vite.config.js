@@ -1,18 +1,13 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [
-    react(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      manifest: false
-    })
-  ],
+  plugins: [react()],
   server: {
     proxy: {
-      '/api': { target: 'http://localhost:8080', changeOrigin: true }
+      "/auth": "http://127.0.0.1:8000",
+      "/circuits": "http://127.0.0.1:8000",
+      "/socket.io": { target: "http://127.0.0.1:8000", ws: true }
     }
   }
-})
+});
