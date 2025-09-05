@@ -18,8 +18,8 @@ export default function QuickCircuitTest() {
         {status==="running" && <button onClick={()=>cancel()}>Cancel</button>}
         <div>Status: <b>{status}</b></div>
       </div>
-      <ul>{items.map((r,i)=>(
-        <li key={i}><em>{r.provider}</em>: {r.item.id} (score {r.item.score})</li>
+      <ul>{items.map((r)=>(
+        <li key={r.id}><em>{r.title}</em>: {r.description} (score {r.score})</li>
       ))}</ul>
       {status==="done" && <div>That’s all.</div>}
     </div>

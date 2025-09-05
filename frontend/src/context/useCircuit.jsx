@@ -38,13 +38,7 @@ export default function useCircuit() {
   useMessageEvent("circuit.result", (msg) => {
     console.log('circuit.results', msg);
     if (msg?.circuit_id !== idRef.current) return;
-    setItems((xs) => xs.concat([{ provider: msg.provider, item: msg.item }]));
-  });
-
-  useMessageEvent("circuit.progress", (msg) => {
-    console.log('circuit.progress', msg);
-    if (msg?.circuit_id !== idRef.current) return;
-    // optional: track per-provider progress in separate state if desired
+    setItems((xs) => xs.concat([ msg.activity ]));
   });
 
   useMessageEvent("circuit.cancelled", (msg) => {

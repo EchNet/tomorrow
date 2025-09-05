@@ -9,7 +9,6 @@ def register_routes(app):
   from .location import bp as location_bp
   from .places import bp as places_bp
   from .plan import bp as plan_bp
-  from .suggestions import bp as suggestions_bp
   from .timezone import bp as timezone_bp
   from .weather import bp as weather_bp
   from .general import register_general_routes
@@ -21,7 +20,6 @@ def register_routes(app):
   app.register_blueprint(location_bp)
   app.register_blueprint(places_bp)
   app.register_blueprint(plan_bp)
-  app.register_blueprint(suggestions_bp)
   app.register_blueprint(timezone_bp)
   app.register_blueprint(weather_bp)
   register_general_routes(app)

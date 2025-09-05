@@ -105,16 +105,7 @@ def _fingerprint_place(p: Dict[str, Any]) -> str:
 
 
 def _load_cache(place_id: str) -> Dict[str, Any] | None:
-  data = doc.to_dict() or {}
-  # TTL check
-  ts = data.get("updated_at")
-  if isinstance(ts, datetime):
-    age = datetime.now(timezone.utc) - ts
-  else:
-    age = timedelta(seconds=0)
-  if age > timedelta(hours=CACHE_TTL_HOURS):
-    return None
-  return data
+  return None
 
 
 def _coalesce_description(place: Dict[str, Any]) -> str:
