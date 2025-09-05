@@ -24,7 +24,7 @@ export default function DevGate({ children }) {
 
   return (
     <>
-      <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 8 }}>
+      <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 8, background: "none", position: "absolute" }}>
         Signed in as {user.name} ({user.email}) ·{" "}
         <button onClick={logout}>Logout</button>
       </div>

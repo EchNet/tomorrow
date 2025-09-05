@@ -50,7 +50,6 @@ function NavTabs() {
 }
 
 export default function App() {
-  return <QuickCircuitTest />;
   return (
     <>
       <TomorrowHero />

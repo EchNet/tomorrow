@@ -15,6 +15,15 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
   const hasLoc = coordsRef.current.lat != null && coordsRef.current.lng != null;
   const typeaheadPlaceholder = hasLoc ? "New place" : "Search for a place…";
 
+  const browserTZ = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const ymd = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const tomorrowYMDInBrowserTZ = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return ymd(d); // local (browser) TZ
+  };
+
   const emit = (plan) => {
     setLocLabel(plan.label || "Your area");
     onPlanChange && onPlanChange(plan);
@@ -80,6 +89,7 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
     hydratedRef.current = true;
 
     let canceled = false;
+    let dateSet = false;
     (async () => {
       const p = await getPlanMaybe(userId); // 404 -> null
       if (canceled) return;
@@ -88,16 +98,17 @@ export default function PlannerBar({ userId = "demo", onPlanChange }) {
         coordsRef.current = { lat: p.lat, lng: p.lng };
         setLocLabel(p.label || "Your area");
         await ensureNonStaleDate(p); // sets date and emits; may bump
-      } else {
-        setLocLabel("No location set");
-        setDate(""); // no tz yet => no default date
+        dateSet = true;
       }
     })().catch((e) => {
       console.error("plan hydrate failed:", e);
-      setLocLabel("No location set");
-      setDate("");
     });
-
+    if (!dateSet) {
+      setLocLabel("No location set");
+      const tz = browserTZ()
+      tzRef.current = tz;
+      setDate(tomorrowYMDInBrowserTZ());  // UI default; not persisted yet
+    }
     return () => { canceled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

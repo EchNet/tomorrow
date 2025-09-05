@@ -31,14 +31,6 @@ export const postPlan = (payload) =>
 export const reverseGeocode = ({ lat, lng }) =>
   jfetch(`/geocode/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
 
-export const getSuggestions = async ({ date, lat, lng, user_id }) => {
-  const data = await jfetch(`/suggestions`, {
-    method: "POST",
-    body: JSON.stringify({ date, lat, lng, user_id }),
-  });
-  return data?.suggestions || [];
-};
-
 export const getTimezone = ({ lat, lng }) =>
   jfetch(`/timezone?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
 
