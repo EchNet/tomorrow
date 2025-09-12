@@ -17,9 +17,9 @@ app_config = get_app_config()
 
 # Initialize logging
 
-from .log import configure_root_logging
+from .log import configure_logging
 
-configure_root_logging(verbose=app_config.VERBOSE)
+configure_logging(verbose=app_config.VERBOSE)
 
 # Create Flask app.
 
@@ -50,5 +50,11 @@ def create_app():
   from .routes import register_routes
 
   register_routes(app)
+
+  # Initialize command line tools.
+
+  from .cli import register_cli
+
+  register_cli(app)
 
   return app

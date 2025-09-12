@@ -1,12 +1,12 @@
 # log.py
-import os
+import os, sys
 
 LOG_FILE = "debug.log"
 MAX_LOG_SIZE = 5 * 1024 * 1024  # 5 MB
 BACKUP_COUNT = 3
 
 
-def configure_root_logging(verbose=False):
+def configure_logging(verbose=False):
   import logging
   from logging.handlers import RotatingFileHandler
 

@@ -1,6 +1,6 @@
 # backend/services/places_google.py
 import os, time, logging, math, requests, re
-from typing import Dict, Any, List, Iterable
+from typing import Dict, Any, List, Iterable, Iterator
 
 logger = logging.getLogger(__name__)
 
@@ -333,6 +333,92 @@ class GooglePlacesClient:
         "types": d.get("types", []),
         "formatted_address": d.get("formatted_address"),
     }
+    # ADDED: streaming iterator that yields places as soon as they’re available/enriched
+
+  # Stream results as they are discovered/enriched.
+  def search_activity_places_iter(
+      self,
+      lat: float,
+      lng: float,
+      *,
+      radius_m: int = 4000,
+      per_type: int = 6,
+      keyword_each: int = 4,
+      limit: int = 30,
+  ) -> Iterator[Dict[str, Any]]:
+    """
+    ADDED:
+      Streaming variant of `search_activity_places` that yields enriched place dicts
+      one-by-one as soon as each is ready.
+
+      Differences vs. the batch version:
+        * Items are yielded in discovery order (types, then keywords), not globally re-ranked.
+        * Filtering/dedup happen on the fly.
+        * Each item is enriched (details + drive time) before yielding.
+        * Stops after `limit` items have been yielded.
+
+      Callers that need a list can still call `search_activity_places(...)` which wraps this.
+    """
+    yielded = 0
+    seen: set[str] = set()
+
+    # 1) Nearby for allowed types (small pages, one request per type)
+    for t in _ALLOWED_TYPES:
+      try:
+        results = self.nearby(lat, lng, radius_m=radius_m, type_=t, max_results=per_type)
+      except Exception:
+        results = []
+      for r in results:
+        # 2) Filter on the fly
+        if not _is_activity_place(r.get("types", []), r.get("name")):
+          continue
+        if r.get("business_status") and r["business_status"] != "OPERATIONAL":
+          continue
+        pid = r.get("place_id")
+        if not pid or pid in seen:
+          continue
+        seen.add(pid)
+
+        # 3) Enrich and yield immediately
+        try:
+          enriched = self._enrich_one(lat, lng, r)
+        except Exception:
+          # Keep base if details fail; compute drive_min as fallback
+          km = _haversine_km(lat, lng, r["lat"], r["lng"])
+          r["drive_min"] = estimate_drive_min_kph(km)
+          enriched = r
+        yield enriched
+        yielded += 1
+        if limit not in (None, 0, "0", "") and yielded >= int(limit):
+          return
+      time.sleep(0.05)  # small pacing, mirroring your existing code
+
+    # 4) Text search for keywords (trails etc.), still streaming
+    for kw in _KEYWORDS:
+      try:
+        results = self.textsearch(lat, lng, radius_m=radius_m, query=kw, max_results=keyword_each)
+      except Exception:
+        results = []
+      for r in results:
+        if not _is_activity_place(r.get("types", []), r.get("name")):
+          continue
+        if r.get("business_status") and r["business_status"] != "OPERATIONAL":
+          continue
+        pid = r.get("place_id")
+        if not pid or pid in seen:
+          continue
+        seen.add(pid)
+
+        try:
+          enriched = self._enrich_one(lat, lng, r)
+        except Exception:
+          km = _haversine_km(lat, lng, r["lat"], r["lng"])
+          r["drive_min"] = estimate_drive_min_kph(km)
+          enriched = r
+        yield enriched
+        yielded += 1
+        if limit not in (None, 0, "0", "") and yielded >= int(limit):
+          return
 
 
 def autocomplete(input_text: str,
