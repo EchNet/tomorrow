@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMessageContext, useMessageEvent } from "../context/MessageContext.jsx";
+import { useMessageContext } from "../context/MessageContext.jsx";
 
 /**
- * useCircuit — start/subscribe to an async suggestions "circuit"
- * Server emits `message` with { type: "circuit.*", circuit_id, ... }
- * Events handled: circuit.start, circuit.result, circuit.progress, circuit.cancelled, circuit.done
+ * useCircuit — subscribe to async suggestions "circuit" over Socket.IO.
+ * Server emits:
+ *  - "app.message"     -> { type, ... }           (acks/errors)
+ *  - "circuit.event"   -> { event, data }         (stream payloads)
+ *
+ * circuit.event types we handle:
+ *  hello, provider_started, item, provider_done, provider_error, done, cancelled, heartbeat
  */
 export default function useCircuit() {
   const { socket } = useMessageContext();
 
   const [circuitId, setCircuitId] = useState(null);
-  const [status, setStatus] = useState("idle"); // idle|running|done|cancelled|error
+  const [status, setStatus] = useState("idle");     // idle|running|done|cancelled|error
   const [items, setItems] = useState([]);
   const [error, setError] = useState(null);
 
@@ -20,62 +24,117 @@ export default function useCircuit() {
   // Join/leave the room for current circuit
   useEffect(() => {
     if (!socket || !circuitId) return;
-    console.log("[FE] circuit_join", circuitId);
     socket.emit("circuit_join", { circuit_id: circuitId });
     return () => {
-      console.log("[FE] circuit_leave", circuitId);
       socket.emit("circuit_leave", { circuit_id: circuitId });
     };
   }, [socket, circuitId]);
 
-  // Stream handlers
-  useMessageEvent("circuit.start", (msg) => {
-    console.log('circuit.start', msg);
-    if (msg?.circuit_id !== idRef.current) return;
-    setStatus("running");
-  });
+  // Wire Socket.IO listeners
+  useEffect(() => {
+    if (!socket) return;
 
-  useMessageEvent("circuit.result", (msg) => {
-    console.log('circuit.results', msg);
-    if (msg?.circuit_id !== idRef.current) return;
-    setItems((xs) => xs.concat([ msg.activity ]));
-  });
+    const onAppMessage = (msg) => {
+      // optional: surface errors/acks if useful
+      if (msg?.type === "circuit.error") {
+        setError(new Error(msg.reason || "circuit error"));
+        setStatus((s) => (s === "idle" ? "error" : s));
+      }
+    };
 
-  useMessageEvent("circuit.cancelled", (msg) => {
-    console.log('circuit.cancelled', msg);
-    if (msg?.circuit_id !== idRef.current) return;
-    setStatus("cancelled");
-  });
+    const onCircuitEvent = (payload) => {
+      if (!payload || !payload.event) return;
+      const { event, data } = payload;
 
-  useMessageEvent("circuit.done", (msg) => {
-    if (msg?.circuit_id !== idRef.current) return;
-    setStatus("done");
-    if (socket) socket.emit("circuit_leave", { circuit_id: idRef.current });
-  });
+      switch (event) {
+        case "hello": {
+          // aggregator has started; data = { circuit_id, providers }
+          if (!circuitId && data?.circuit_id) setCircuitId(data.circuit_id);
+          setStatus("running");
+          break;
+        }
+        case "provider_started": {
+          // could update per-provider status if you track it
+          setStatus((s) => (s === "idle" ? "running" : s));
+          break;
+        }
+        case "item": {
+          // data = activity object (already scored with _score)
+          setItems((xs) => xs.concat([data]));
+          setStatus("running");
+          break;
+        }
+        case "provider_error": {
+          // keep streaming from others; optionally surface
+          break;
+        }
+        case "provider_done": {
+          // ignore; final "done" will arrive
+          break;
+        }
+        case "done": {
+          setStatus("done");
+          // leave room proactively
+          socket.emit("circuit_leave", { circuit_id: idRef.current });
+          break;
+        }
+        case "cancelled": {
+          setStatus("cancelled");
+          socket.emit("circuit_leave", { circuit_id: idRef.current });
+          break;
+        }
+        case "heartbeat": {
+          // no-op
+          break;
+        }
+        default:
+          break;
+      }
+    };
 
-  // API helpers
+    socket.on("app.message", onAppMessage);
+    socket.on("circuit.event", onCircuitEvent);
+
+    return () => {
+      socket.off("app.message", onAppMessage);
+      socket.off("circuit.event", onCircuitEvent);
+    };
+  }, [socket, circuitId]);
+
+  // --- API helpers ---
+
+  // Start a circuit by POSTing to /circuits.
+  // Accepts either { place: {lat,lng}, date } OR { lat, lng, date }.
   const start = async (params) => {
     setError(null);
+
+    // Normalize params to the HTTP API shape
+    const hasPlace = params?.place && typeof params.place.lat === "number" && typeof params.place.lng === "number";
+    const body = hasPlace
+      ? params
+      : { date: params?.date, place: { lat: params?.lat, lng: params?.lng } };
+
     try {
-      // cancel any active circuit first
+      // cancel any active circuit first (local-only)
       if (idRef.current) {
         try { await cancel(idRef.current, /*localOnly=*/true); } catch {}
       }
-      console.log('fetch circuits');
+
       const r = await fetch("/circuits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(params || {}),
+        body: JSON.stringify(body),
       });
       if (!r.ok) throw new Error(`start failed: ${r.status}`);
       const { circuit_id } = await r.json();
-      console.log('circuit ID', circuit_id);
+
       setItems([]);
       setStatus("running");
       setCircuitId(circuit_id);
       return circuit_id;
     } catch (e) {
-      setError(e); setStatus("error");
+      setError(e);
+      setStatus("error");
       throw e;
     }
   };

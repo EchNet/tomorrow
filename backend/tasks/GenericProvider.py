@@ -41,7 +41,7 @@ class GenericProvider(ActivityProvider):
   }]
 
   @contextmanager
-  def _open_data_source(self) -> Iterable[dict]:
+  def _open_data_source(self):
     """
       For this generic provider, the 'data source' is just an in-memory list.
       Wrapped as a context manager to satisfy the base class `with ... as ds`.
@@ -54,8 +54,8 @@ class GenericProvider(ActivityProvider):
 
   def _extract_activity(self, record: dict) -> dict | None:
     """
-        Simulate some processing delay and return the full activity payload.
-        Any enrichment (e.g., distance, simple scoring hints) can be added here.
+      Simulate some processing delay and return the full activity payload.
+      Any enrichment (e.g., distance, simple scoring hints) can be added here.
     """
     # Simulate variable work
     time.sleep(random.uniform(0.15, 0.5))
@@ -64,7 +64,7 @@ class GenericProvider(ActivityProvider):
     return {
         "id": record["id"],
         "title": record["title"],
-        "category": record.get("category"),
+        "category": record["category"],
         "provider_version": self.VERSION,
         "where": {
             "lat": self.lat,

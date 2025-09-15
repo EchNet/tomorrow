@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { MessageProvider } from "./context/MessageContext.jsx";
+import { PrefsProvider } from "./context/PrefsContext.jsx";
 import DevGate from "./components/DevGate.jsx";
 import './index.css';
 
@@ -13,9 +14,11 @@ createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       <AuthProvider>
         <MessageProvider>
-          <DevGate>
-            <App />
-          </DevGate>
+          <PrefsProvider>
+            <DevGate>
+              <App />
+            </DevGate>
+          </PrefsProvider>
         </MessageProvider>
       </AuthProvider>
     </BrowserRouter>

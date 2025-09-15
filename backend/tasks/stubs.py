@@ -1,9 +1,12 @@
-# tasks/stubs.py
-import importlib, logging
+# backend/tasks/stubs.py
+import importlib
+import logging
+from typing import List, Optional
+
 from celery import shared_task
 
-from .ActivityAggregator import ActivityAggregator
-from .ActivityProvider import ActivityProvider
+from backend.tasks.ActivityAggregator import ActivityAggregator
+from backend.tasks.ActivityProvider import ActivityProvider
 
 logger = logging.getLogger(__name__)
 
@@ -12,38 +15,56 @@ logger = logging.getLogger(__name__)
 # Run the aggregator.
 # Parameters:
 #   params       A dict of { lat, lng, date }
-#   providers    A list of provider class names.  Optional - the aggregator has a default list.
+#   providers    Optional list of dotted provider class names (e.g., "backend.tasks.generic.GooglePlacesProvider").
+#                If provided, the aggregator will override its defaults with these.
+#   circuit_id   REQUIRED: minted by the web handler; used for circuit + stream keys and to inform the client.
 #
-@shared_task
-def run_aggregator(params, providers=None):
+@shared_task(name="tasks.run_aggregator")
+def run_aggregator(params: dict,
+                   providers: Optional[List[str]] = None,
+                   circuit_id: str = "") -> dict:
+  if not circuit_id:
+    # Web tier must mint and pass the circuit_id so it can inform the client.
+    msg = "run_aggregator requires circuit_id (minted by the web handler)"
+    logger.error(msg)
+    return {"status": "error", "error": msg}
+
   try:
-    aggregator = ActivityAggregator(params)
+    agg = ActivityAggregator(params, circuit_id=circuit_id)
     if providers:
-      aggregator.override_providers(providers)
-    result = aggregator.run()
-    return {"status": "ok", "result": result}
+      # Aggregator resolves dotted names to classes internally.
+      agg.override_providers(providers)
+
+    result = agg.run_background()  # writes events to client:{circuit_id}
+    return {"status": "ok", "circuit_id": circuit_id, "result": result}
   except Exception as e:
-    logger.exception("run_aggregator failed")
-    return {"status": "error", "error": str(e)}
+    logger.exception("run_aggregator failed (circuit_id=%s)", circuit_id)
+    return {"status": "error", "error": str(e), "circuit_id": circuit_id}
 
 
 #
 # Run one provider.
 # Parameters:
-#   provider     The name of a provider class.
-#   circuit_id   (string) Required for forming keys to the results and status streams.
+#   provider     Dotted provider class path, e.g., "backend.tasks.generic.GooglePlacesProvider".
+#   circuit_id   REQUIRED for forming keys to the results and status streams.
 #   params       A dict of { lat, lng, date }
 #
-@shared_task
-def run_provider(provider: str, circuit_id: str, params: dict):
+@shared_task(name="tasks.run_provider")
+def run_provider(provider: str, circuit_id: str, params: dict) -> dict:
+  if not circuit_id:
+    msg = "run_provider requires circuit_id"
+    logger.error(msg)
+    return {"status": "error", "error": msg}
+
   try:
     module_path, cls_name = provider.rsplit(".", 1)
     ProviderClass = getattr(importlib.import_module(module_path), cls_name)
     if not issubclass(ProviderClass, ActivityProvider):
       raise TypeError(f"{provider} is not an ActivityProvider subclass")
-    provider: ActivityProvider = ProviderClass(circuit_id, params)
-    result = provider.run()
-    return {"status": "ok", "result": result}
+
+    instance: ActivityProvider = ProviderClass(circuit_id, params)
+    instance.run()  # synchronous; emits to results:{circuit_id}:{ProviderClass.__name__}
+    return {"status": "ok", "provider": provider, "circuit_id": circuit_id}
   except Exception as e:
-    logger.exception(f"run_provider({provider}) failed")
-    return {"status": "error", "error": str(e)}
+    logger.exception("run_provider failed: provider=%s circuit_id=%s", provider, circuit_id)
+    return {"status": "error", "error": str(e), "provider": provider, "circuit_id": circuit_id}

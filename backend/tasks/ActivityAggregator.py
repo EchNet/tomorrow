@@ -1,17 +1,14 @@
 # backend/tasks/ActivityAggregator.py
-import os, importlib, json, uuid, time, logging, redis
+import os, importlib, json, time, logging
 from typing import Iterable, Type
 
 from .ActivityProvider import ActivityProvider
 from .GooglePlacesProvider import GooglePlacesProvider
 from .GenericProvider import GenericProvider
+from backend.tasks import stubs as tasks_stubs  # Celery tasks (run_provider)
+from ..infra.redis_client import get_redis
 
 logger = logging.getLogger(__name__)
-
-
-def sse(event: str | None, data: dict | str) -> str:
-  payload = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)
-  return (f"event: {event}\n" if event else "") + f"data: {payload}\n\n"
 
 
 class ActivityAggregator:
@@ -20,23 +17,26 @@ class ActivityAggregator:
       * Launch providers (Celery)
       * Read their Redis Streams
       * Score + filter
-      * Forward to client over SSE
+      * Forward to client via a relay Redis Stream (for WebSocket delivery)
       * Track completion + cleanup
   """
-  DEFAULT_PROVIDERS = [GooglePlacesProvider, GenericProvider]
+  #DEFAULT_PROVIDERS = [GooglePlacesProvider, GenericProvider]
+  DEFAULT_PROVIDERS = [GenericProvider]
 
-  def __init__(self, params: dict):
+  def __init__(self,
+               params: dict,
+               circuit_id: str,
+               providers: Iterable[Type[ActivityProvider]] | None = None):
     self.params = params
     self.lat = float(params["lat"])
     self.lng = float(params["lng"])
     self.date = params["date"]
 
     # Providers may be overridden (for tests)
-    self.providers = self.DEFAULT_PROVIDERS
+    self.providers = list(providers) if providers else list(self.DEFAULT_PROVIDERS)
 
-    REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-    self.redis = redis.Redis.from_url(REDIS_URL, decode_responses=True)
-    self.circuit_id = str(uuid.uuid4())
+    self.redis = get_redis()
+    self.circuit_id = circuit_id  # circuit_id is minted by the web handler and injected here
 
     # Status/circuit keys
     self.circuit_key = f"circuit:{self.circuit_id}"
@@ -45,6 +45,8 @@ class ActivityAggregator:
         prov.__name__: f"results:{self.circuit_id}:{prov.__name__}"
         for prov in self.providers
     }
+    # Relay stream for the web tier (WS) to read and forward to the client
+    self.client_stream_key = f"client:{self.circuit_id}"
 
     # Completion bookkeeping
     self.done = {prov.__name__: False for prov in self.providers}
@@ -61,10 +63,16 @@ class ActivityAggregator:
       module_path, cls_name = p.rsplit(".", 1)
       ProviderClass = getattr(importlib.import_module(module_path), cls_name)
       if not issubclass(ProviderClass, ActivityProvider):
-        raise TypeError(f"{provider} is not an ActivityProvider subclass")
+        raise TypeError(f"{p} is not an ActivityProvider subclass")
       return ProviderClass
 
     self.providers = [get_provider_class(p) for p in provider_class_names]
+    # Refresh stream bookkeeping after override
+    self.stream_keys = {
+        prov.__name__: f"results:{self.circuit_id}:{prov.__name__}"
+        for prov in self.providers
+    }
+    self.done = {prov.__name__: False for prov in self.providers}
 
   # -------------------- lifecycle helpers --------------------
 
@@ -85,16 +93,31 @@ class ActivityAggregator:
   def _launch_providers(self):
     for prov in self.providers:
       dotted = f"{prov.__module__}.{prov.__name__}"
-      run_provider_class.delay(dotted, self.circuit_id, self.params)
+      tasks_stubs.run_provider.delay(dotted, self.circuit_id, self.params)
       logger.info("Launched provider=%s circuit=%s", dotted, self.circuit_id)
+
+  def _emit_to_client(self, event: str, data: dict):
+    """Write an event for the web tier to relay via WebSocket."""
+    self.redis.xadd(
+        self.client_stream_key,
+        {
+            "json":
+            json.dumps({
+                "event": event,
+                "data": data
+            }, ensure_ascii=False, separators=(",", ":"))
+        },
+        maxlen=1000,
+        approximate=True,
+    )
 
   # -------------------- scoring / filtering --------------------
 
   def score(self, activity: dict) -> float:
     """
-        Uniform scoring pass. Keep it simple; you can replace later.
-        Uses a few soft signals if present; defaults to 0.5.
-        """
+      Uniform scoring pass. Keep it simple; you can replace later.
+      Uses a few soft signals if present; defaults to 0.5.
+    """
     s = float(activity.get("score_hint", 0.5))
     # Nudge based on drive time if present
     drive = activity.get("place", {}).get("drive_min")
@@ -107,39 +130,43 @@ class ActivityAggregator:
   def passes(self, score: float) -> bool:
     return score >= self.threshold
 
-  # -------------------- core streaming loop (SSE) --------------------
+  # -------------------- background run (Celery + WS relay) --------------------
 
-  def run(self):
+  def run_background(self) -> dict:
     """
-        SSE generator: yields text chunks ("event: ...\n data: ...\n\n").
-        Wire this directly to a Flask `Response(stream_with_context(...), mimetype='text/event-stream')`.
-        """
+      Run inside a Celery worker:
+        * open circuit
+        * launch providers (each writes to results:{circuit_id}:{ProviderName})
+        * fan-in from provider streams, score/filter, and emit to client:{circuit_id}
+        * close circuit and prune provider streams
+      Returns basic status for task observability.
+    """
     self._open_circuit()
     start = time.time()
 
-    # Fan-out to providers
-    self._launch_providers()
-
-    # Tell client the circuit id upfront
-    yield sse("hello", {"circuit_id": self.circuit_id, "providers": list(self.stream_keys)})
-
-    # For XREAD across multiple streams: maintain last IDs per stream
-    last_ids = {name: "0-0" for name in self.stream_keys.keys()}
-
     try:
+      self._launch_providers()
+      self._emit_to_client("hello", {
+          "circuit_id": self.circuit_id,
+          "providers": list(self.stream_keys)
+      })
+
+      # For XREAD across multiple streams: maintain last IDs per stream
+      last_ids = {name: "0-0" for name in self.stream_keys.keys()}
+
       while True:
         # Bail-out conditions
         if all(self.done.values()):
-          yield sse("done", {"reason": "all_providers_done"})
+          self._emit_to_client("done", {"reason": "all_providers_done"})
           break
         if time.time() - start > self.hard_timeout:
-          yield sse("done", {"reason": "timeout", "done": self.done})
+          self._emit_to_client("done", {"reason": "timeout", "done": self.done})
           break
 
         # Build XREAD dict of {stream_key: last_id}
         streams = {self.stream_keys[name]: last_ids[name] for name in last_ids}
 
-        # Block up to 5s for new entries
+        # Block up to 5s waiting for new entries
         resp = self.redis.xread(streams, block=5000, count=100)
         if not resp:
           continue
@@ -153,18 +180,21 @@ class ActivityAggregator:
           for xid, fields in entries:
             last_ids[provider_name] = xid
             msg = json.loads(fields.get("json", "{}"))
-            mtype = msg.get("status")
+            mtype = msg.get("status") or msg.get("type")
 
             if mtype in ("start", "started"):
-              yield sse("provider_started", {"provider": provider_name})
+              self._emit_to_client("provider_started", {"provider": provider_name})
               continue
             if mtype in ("done", ):
               self.done[provider_name] = True
-              yield sse("provider_done", {"provider": provider_name})
+              self._emit_to_client("provider_done", {"provider": provider_name})
               continue
             if mtype in ("error", ):
               self.done[provider_name] = True
-              yield sse("provider_error", {"provider": provider_name, "error": msg.get("error")})
+              self._emit_to_client("provider_error", {
+                  "provider": provider_name,
+                  "error": msg.get("error")
+              })
               continue
 
             # Expect activity payloads as {"activity": {...}}
@@ -176,12 +206,13 @@ class ActivityAggregator:
             sc = self.score(activity)
             if self.passes(sc):
               activity["_score"] = sc
-              yield sse("item", activity)
+              self._emit_to_client("item", activity)
             else:
-              # Optional: send filtered diagnostics
-              # yield sse("filtered", {"provider": provider_name, "score": sc, "id": activity.get("id")})
+              # Optional: diagnostics
+              # self._emit_to_client("filtered", {"provider": provider_name, "score": sc, "id": activity.get("id")})
               pass
 
+      return {"circuit_id": self.circuit_id, "done": self.done}
     finally:
       # Cleanup: mark circuit finished and (optionally) prune streams
       self._close_circuit()
@@ -189,5 +220,8 @@ class ActivityAggregator:
         for key in self.stream_keys.values():
           # Optional delete; or rely on provider-side MAXLEN/TTL
           self.redis.delete(key)
+        # You may also delete client stream here, but typically the WS relay
+        # removes it after sending the final 'done' event.
+        # self.redis.delete(self.client_stream_key)
       except Exception:
         logger.exception("stream cleanup failed")

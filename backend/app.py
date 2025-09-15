@@ -1,3 +1,4 @@
+# backend/app.py
 import os
 from flask import Flask
 from flask_cors import CORS
@@ -20,6 +21,12 @@ app_config = get_app_config()
 from .log import configure_logging
 
 configure_logging(verbose=app_config.VERBOSE)
+
+# Initialize redis client
+
+from .infra.redis_client import set_redis_url
+
+set_redis_url(app_config.REDIS_URL)
 
 # Create Flask app.
 

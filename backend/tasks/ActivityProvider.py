@@ -1,6 +1,8 @@
-import json, logging, os, redis
+import json, logging, os
 from contextlib import contextmanager
 from abc import ABC, abstractmethod
+
+from ..infra.redis_client import get_redis
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +34,7 @@ class ActivityProvider(ABC):
     self.lng = float(params["lng"])
     self.date = params["date"]
     self.circuit_id = circuit_id
-    REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-    self.redis = redis.Redis.from_url(REDIS_URL, decode_responses=True)
+    self.redis = get_redis()
     logger.info(f"INIT circuit={circuit_id} {json.dumps(params)}")
 
   #===========================================================================
@@ -41,40 +42,53 @@ class ActivityProvider(ABC):
   #===========================================================================
 
   def run(self):
+    cid = self.circuit_id
+    logger.info(f"{self.__class__.__name__} {cid} RUN")
+
     try:
       if not self.circuit_is_found():
-        raise ValueError(f"Circuit {self.circuit_id} not found, quitting.")
+        raise ValueError(f"Circuit {cid} not found, quitting.")
 
       with self._open_data_source() as ds:
         self._emit_start()
         for record in ds:
           if self.circuit_is_cancelled():
+            logger.info(f"{self.__class__.__name__} {cid} CANCELLED")
             break
+          logger.info(f"{self.__class__.__name__} {cid} GOT RECORD")
+
           try:
             activity_id = self._extract_activity_id(record)
             if not activity_id:
+              logger.info(f"{self.__class__.__name__} {cid} NO ACTIVITY ID -- SKIP")
               continue
+            logger.info(f"{self.__class__.__name__} {cid} ACTIVITY ID {activity_id}")
           except Exception as e:
-            logger.exception(f"ERROR: identity extraction error, circuit={self.circuit_id}")
+            logger.exception(f"ERROR: identity extraction error, circuit={cid}")
             continue
+
           activity = self._check_cache(activity_id)
           if not activity:
             try:
               activity = self._extract_activity(record)
+              if activity:
+                logger.info(f"{self.__class__.__name__} {cid} EXTRACTED {activity_id}")
+                self._set_cache(activity_id, activity)
+              else:
+                logger.info(f"{self.__class__.__name__} {cid} NOTHING TO EXTRACT {activity_id}")
+                continue
             except Exception as e:
               logger.exception(
-                  f"ERROR: data extraction error, circuit={self.circuit_id}, activity={activity_id}"
-              )
+                  f"ERROR: data extraction error, circuit={cid}, activity={activity_id}")
               continue
-            self._set_cache(activity_id, activity)
-          if self.circuit_is_cancelled():
-            break
-          if activity:
-            self._emit_activity(activity)
+
+          self._emit_activity(activity)
         self._emit_done()
     except Exception as e:
-      logger.exception(f"ERROR: unexpected error, circuit={self.circuit_id}")
+      logger.exception(f"ERROR: unexpected error, circuit={cid}")
       self._emit_error(str(e))
+    finally:
+      logger.info(f"EXIT {self.__class__.__name__}")
 
   #===========================================================================
   # Logic specific to data source (abstract)

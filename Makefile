@@ -8,7 +8,7 @@ run-dev: setup-back
 	   "npm --prefix frontend run dev" \
 	   "watchmedo auto-restart --directory=backend --pattern="*.py" --recursive -- \
 	       $(PYTHON) -m backend.runserver" \
-	   "celery -A backend.celery_app.celery worker -Q tomorrow -P solo -l INFO"
+	   "celery -A backend.celery_app.celery worker -Q tomorrow -c 4 -O fair -l INFO"
 
 setup-back: requirements.flag
 
