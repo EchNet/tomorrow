@@ -1,17 +1,17 @@
 from celery import Celery
 from pathlib import Path
+from ssl import CERT_NONE
 
 # Load .env settings.
 from dotenv import load_dotenv
 
 load_dotenv(dotenv_path=Path(__file__).with_name(".env"), override=False)
 
-from .config import get_app_config
+from backend.infra.redis_client import get_redis_url
 
 
 def make_celery():
-  app_config = get_app_config()
-  redis_url = app_config.REDIS_URL
+  redis_url = get_redis_url()
 
   app = Celery(
       "tomorrow",
@@ -20,6 +20,12 @@ def make_celery():
       include=["backend.tasks.stubs"],  # ensure tasks are imported/registered
   )
   app.set_default()
+
+  # Celery/Kombu SSL options (so it won’t complain even if URL lacks params)
+  if redis_url.startswith("rediss://"):
+    # Choose policy via env later if you want; CERT_NONE unblocks Heroku quickly.
+    app.conf.broker_use_ssl = {"ssl_cert_reqs": CERT_NONE}
+    app.conf.redis_backend_use_ssl = {"ssl_cert_reqs": CERT_NONE}
 
   # Sensible Celery defaults
   app.conf.update(

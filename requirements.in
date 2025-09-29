@@ -7,6 +7,7 @@ flask-socketio
 gunicorn
 jsonschema>=4.17
 openai>=1.0.0
+pytest
 python-dotenv
 redis
 requests

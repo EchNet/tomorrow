@@ -22,12 +22,6 @@ from .log import configure_logging
 
 configure_logging(verbose=app_config.VERBOSE)
 
-# Initialize redis client
-
-from .infra.redis_client import set_redis_url
-
-set_redis_url(app_config.REDIS_URL)
-
 # Create Flask app.
 
 
