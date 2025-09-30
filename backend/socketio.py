@@ -2,14 +2,14 @@
 import os
 import json
 import logging
+from ssl import CERT_NONE
 from typing import Dict, Set
 
 from flask import request
 from flask_socketio import SocketIO, join_room, leave_room
 from socketio import Server as SIOServer, RedisManager
 
-from .config import get_app_config
-from .infra.redis_client import get_redis
+from .infra.redis_client import get_redis, get_redis_url
 
 CHANNEL = "tomorrow-sio"
 logger = logging.getLogger(__name__)
@@ -19,15 +19,28 @@ _active_watchers: Set[str] = set()
 
 
 def create_socketio(role="server"):
-  cfg = get_app_config()
-  SIOClass = SocketIO if role == "server" else SIOServer
+  write_only = role != "server"  # Choose between server mode and emitter mode.
+  SIOClass = SIOServer if write_only else SocketIO
+  redis_url = get_redis_url()
+
+  redis_options = {}
+  if redis_url.startswith("rediss://"):
+    redis_options["ssl_cert_reqs"] = CERT_NONE  # TODO: strict verification.
+
+  client_manager = RedisManager(
+      redis_url,
+      channel=CHANNEL,
+      write_only=write_only,
+      redis_options=redis_options,
+  )
+
   params = dict(
       async_mode="eventlet" if role == "server" else "threading",
-      client_manager=RedisManager(cfg.REDIS_URL, channel=CHANNEL, write_only=(role == "emitter")),
+      client_manager=client_manager,
       cors_allowed_origins="*",
       path="/socket.io",
-      logger=bool(os.getenv("SIO_LOGGER", "1") == "1"),
-      engineio_logger=bool(os.getenv("SIO_ENGINEIO_LOGGER", "1") == "1"),
+      logger=bool(os.getenv("SIO_LOGGER", "0") == "1"),
+      engineio_logger=bool(os.getenv("SIO_ENGINEIO_LOGGER", "0") == "1"),
   )
   return SIOClass(**params)
 
@@ -54,7 +67,8 @@ def register_socketio(app):
       r = get_redis()
       key = _stream_key(cid)
       room = _room_id(cid)
-      last_id = "0-0"  # use "$" to only receive new entries after join
+      # last_id = "0-0"  # use "$" to only receive new entries after join
+      last_id = "$"
       try:
         # Tell room we’re watching
         socketio.emit("circuit.event", {
