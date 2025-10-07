@@ -54,3 +54,7 @@ def register_general_routes(app):
   @app.route("/health", methods=["GET"])
   def health():
     return jsonify({"status": "ok"}), 200
+
+  @app.route("/ping")
+  def ping():
+    return jsonify({"status": "ok"})

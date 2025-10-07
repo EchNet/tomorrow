@@ -1,6 +1,6 @@
 # backend/routes/weather.py
 from flask import Blueprint, request, jsonify
-from ..services.weather import get_weather_vector
+from services.weather import get_weather_vector
 
 bp = Blueprint("weather", __name__, url_prefix='/api')
 

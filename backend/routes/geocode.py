@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from ..services.places_google import reverse_geocode_label
+from services.places_google import reverse_geocode_label
 
 bp = Blueprint("geocode", __name__, url_prefix="/api")
 

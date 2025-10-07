@@ -7,7 +7,6 @@ import Suggestions from './pages/Suggestions'
 import ActivityDetail from './pages/ActivityDetail'
 import Saved from './pages/Saved'
 import Settings from './pages/Settings'
-import QuickCircuitTest from "./components/QuickCircuitTest"
 
 function TomorrowHero() {
   return (

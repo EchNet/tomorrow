@@ -1,61 +1,35 @@
-# backend/app.py
-import os
 from flask import Flask
+from flask_socketio import SocketIO
 from flask_cors import CORS
-from pathlib import Path
 
-# Initialize environment.
-
-from dotenv import load_dotenv
-
-load_dotenv(dotenv_path=Path(__file__).with_name(".env"), override=False)
-
-# Initialize config variables.
-
-from .config import get_app_config
-
-app_config = get_app_config()
-
-# Initialize logging
-
-from .log import configure_logging
-
-configure_logging(verbose=app_config.VERBOSE)
-
-# Create Flask app.
+# Configured in create_app.
+socketio = SocketIO()
 
 
 def create_app():
+  # Select an application configuration based on env vars.
+  from config import get_app_config
+  app_config = get_app_config()
+
+  # Configure logging.
+  from log_config import configure_logging
+  configure_logging(debug=app_config.DEBUG)
+
+  # Construct Flask app.
   app = Flask(__name__)
-
-  CORS(app, resources={
-      r"/channel*": {
-          "origins": "*"
-      },
-      r"/socket.io*": {
-          "origins": "*"
-      },
-  })
-
   app.config.from_object(app_config)
+  CORS(app)  # Start with permissive CORS settings.
 
-  # Initialize authorization.
-
-  from .auth_dev import bp as auth_bp
-
-  app.secret_key = app_config.SECRET_KEY
+  # Initialize web API and authentication.
+  from auth_dev import bp as auth_bp
+  app.secret_key = app_config.SECRET_KEY  # May be necessary depending on the auth scheme we end up using.
   app.register_blueprint(auth_bp)
-
-  # Initialize API endpoints.
-
-  from .routes import register_routes
-
+  from routes import register_routes
   register_routes(app)
 
-  # Initialize command line tools.
-
-  from .cli import register_cli
-
-  register_cli(app)
+  # Initialize websockets.
+  socketio.init_app(app, cors_allowed_origins=app_config.CORS_ALLOWED_ORIGINS)
+  from ws import register_ws
+  register_ws(socketio)
 
   return app

@@ -1,11 +1,17 @@
-# config.py
 import os
 import sys
+from pathlib import Path
+
+# Initialize environment.
+
+from dotenv import load_dotenv
+
+load_dotenv(dotenv_path=Path(__file__).with_name(".env"), override=False)
 
 
 class BaseConfig:
   CORS_ALLOWED_ORIGINS = []
-  DATABASE_URL = "postgresql://localhost:5432/d20gears"
+  DATABASE_URL = "postgresql://localhost:5432/tomorrow-dev"
   ENTITY_BACKEND = "local"
   GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
   GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")

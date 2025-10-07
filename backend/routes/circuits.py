@@ -1,86 +1,64 @@
-# backend/http/circuits.py
-import logging, json, uuid
+# routes/circuits.py
+
+import logging, json
 from datetime import date
 from flask import Blueprint, request, jsonify
 
-from ..config import get_app_config
-from ..celery_client import get_celery_client
-from ..infra.redis_client import get_redis
+from circuit_service import create_and_start_circuit
 
 bp = Blueprint("circuits", __name__)
 
 logger = logging.getLogger(__name__)
 
 
-@bp.post("/circuits")
+@bp.post("/circuit")
 def create_circuit():
-  body = request.get_json(silent=True) or {}
-  logger.info(f"create_circuit {body}")
+  data = request.get_json() or {}
+  logger.info(f"create_circuit {data}")
 
-  errors = {}
-
-  # --- validate place ---
-  place = body.get("place")
-  if not isinstance(place, dict):
-    errors["place"] = "Required object with fields: {lng:number, lat:number}."
-  else:
-    lng = place.get("lng")
-    lat = place.get("lat")
-    try:
-      lng = float(lng)
-      lat = float(lat)
-    except (TypeError, ValueError):
-      errors["place"] = "lng and lat must be numbers."
-    else:
-      if not (-180.0 <= lng <= 180.0) or not (-90.0 <= lat <= 90.0):
-        errors["place"] = "lng must be in [-180,180], lat in [-90,90]."
-
-  # --- validate date ---
-  date_str = body.get("date")
+  # Latitude
   try:
-    d = date.fromisoformat(date_str) if date_str else None
-    if not d:
-      errors["date"] = "Required ISO date (YYYY-MM-DD)."
-  except Exception:
-    errors["date"] = "Invalid ISO date (YYYY-MM-DD)."
+    lat = float(data["lat"])
+    if not (-90 <= lat <= 90):
+      return jsonify({"error": "Latitude must be between -90 and 90"}), 400
+  except (KeyError, TypeError, ValueError):
+    return jsonify({"error": "Missing or invalid latitude"}), 400
 
-  if errors:
-    logger.info(f"create_circuit validation errors: {errors}")
-    return jsonify({"error": "invalid_params", "details": errors}), 400
+  # Longitude
+  try:
+    lng = float(data["lng"])
+    if not (-180 <= lng <= 180):
+      return jsonify({"error": "Longitude must be between -180 and 180"}), 400
+  except (KeyError, TypeError, ValueError):
+    return jsonify({"error": "Missing or invalid longitude"}), 400
 
-  # normalized params we pass to the task / persist  (flat shape expected by aggregator/providers)
-  params = {
-      "date": d.isoformat(),
-      "lat": float(place["lat"]),
-      "lng": float(place["lng"]),
-  }
+  # Date
+  try:
+    date_str = data["date"]
+  except KeyError:
+    return jsonify({"error": "Missing date"}), 400
 
-  r = get_redis()
+  try:
+    requested_date = datetime.fromisoformat(date_str).date()
+  except ValueError:
+    return jsonify({"error": "Date must be ISO formatted (YYYY-MM-DD)"}), 400
 
-  # circuit id minted here and shared with both client and async processors
-  cid = uuid.uuid4().hex
+  # TODO: add timezone support.
+  today = datetime.now().date()
+  if requested_date < today + timedelta(days=1):
+    return jsonify({"error": "Date must be at least tomorrow"}), 400
+  if requested_date > today + timedelta(days=4):
+    return jsonify({"error": "Date must be no more than 4 days from today"}), 400
 
-  # circuit status hash used by providers/aggregator for cancellation, etc.
-  circuit_key = f"circuit:{cid}"
-  r.hset(circuit_key, mapping={"cancelled": "0", "started": "0", "params": json.dumps(params)})
-  r.expire(circuit_key, 1800)  # 30m inactivity TTL
-
-  # enqueue async aggregator (it will fan out providers and relay to client:{cid})
-  get_celery_client().send_task(
-      "tasks.run_aggregator",
-      kwargs={
-          "params": params,
-          "circuit_id": cid
-      },
-      queue="tomorrow",
-      routing_key="tomorrow",
-  )
-
+  circuit_id = create_and_start_circuit(lat, lng, date_str)
   return jsonify({"circuit_id": cid})
 
 
-@bp.delete("/circuits/<cid>")
-def cancel_circuit(cid):
-  r = get_redis()
-  r.hset(f"circuit:{cid}", "cancelled", "1")
+@bp.delete("/circuit/<cid>")
+def delete_circuit(cid):
+  # Call out to service.
+  try:
+    cancel_circuit_processes(cid)
+  except ValueError:
+    return jsonify({"error": "Invalid circuit ID"}), 400
   return ("", 204)

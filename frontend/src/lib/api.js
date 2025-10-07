@@ -13,6 +13,19 @@ async function jfetch(path, opts = {}) {
   return res.json();
 }
 
+export const createCircuit = async ({ lat, lng, date }) => {
+  const payload = { lat, lng, date };
+  const { circuit_id } = jfetch("/circuit", { method: "POST", body: JSON.stringify(payload) });
+  return circuit_id
+};
+
+export const cancelCircuit = async ({ circuitId }) => {
+  return jfetch(`/circuit/${circuitId}`, { method: "DELETE" });
+};
+
+export const reverseGeocode = ({ lat, lng }) =>
+  jfetch(`/geocode/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+
 export const searchPlaces = ({ input, lat, lng }) =>
   jfetch(`/places/autocomplete?input=${encodeURIComponent(input)}${lat!=null&&lng!=null?`&lat=${lat}&lng=${lng}`:""}`);
 
@@ -27,9 +40,6 @@ export const getPlanMaybe = (user_id) =>
 
 export const postPlan = (payload) =>
   jfetch(`/plan`, { method: "POST", body: JSON.stringify(payload) });
-
-export const reverseGeocode = ({ lat, lng }) =>
-  jfetch(`/geocode/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
 
 export const getTimezone = ({ lat, lng }) =>
   jfetch(`/timezone?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);

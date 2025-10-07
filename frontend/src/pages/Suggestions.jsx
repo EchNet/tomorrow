@@ -12,7 +12,7 @@ export default function SuggestionsPage() {
   const [search] = useSearchParams();
 
   const { date, setDate, place, setPlace, label, setLabel } = usePrefs();
-  const { status, items, start, cancel } = useCircuit();
+  const { status, items, start } = useCircuit();
 
   // "Plan" is the single source that drives circuit + weather.
   const [plan, setPlan] = useState(null);
@@ -63,13 +63,11 @@ export default function SuggestionsPage() {
     });
   }, [date, place?.lat, place?.lng, label]);
 
-  // ---------------- React to plan changes: cancel+start and fetch weather ----------------
+  // ---------------- React to plan changes: start and fetch weather ----------------
   const [wx, setWx] = useState(null);
 
   useEffect(() => {
     if (!plan?.date) return; // require a date
-    // You may allow no-place searches; if you require place, also check lat/lng
-    const havePlace = typeof plan.lat === "number" && typeof plan.lng === "number";
 
     const prev = prevPlanRef.current;
     const placeChanged = prev.lat !== plan.lat || prev.lng !== plan.lng;
@@ -78,25 +76,13 @@ export default function SuggestionsPage() {
     // If nothing material changed, skip work
     if (!placeChanged && !dateChanged) return;
 
-    // ---- Circuit management ----
-    (async () => {
-      try {
-        // Cancel the previous circuit (local-only: we don't care if server doesn’t have it)
-        await cancel(prev.circuitId, /*localOnly=*/true);
-      } catch { /* ignore */ }
+    setWx(null); // Clear weather.
 
-      // Clear weather when place changes to avoid stale city/temps
-      if (placeChanged) setWx(null);
-
-      // Start a new circuit (allow place-less searches if desired)
-      const startParams = havePlace
-        ? { date: plan.date, place: { lat: plan.lat, lng: plan.lng } }
-        : { date: plan.date };
-
-      await start(startParams);
-    })();
+    // Start a new circuit (allow place-less searches if desired)
+    updatePlan(plan);
 
     // ---- Weather fetch w/ race protection ----
+    /***
     if (havePlace) {
       getWeather({ lat: plan.lat, lng: plan.lng, date: plan.date })
         .then((w) => {
@@ -106,7 +92,7 @@ export default function SuggestionsPage() {
             setWx(w);
           }
         })
-        .catch(() => { /* silent */ })
+        .catch(() => {})
         .finally(() => {
           // Track the last plan we acted on
           prevPlanRef.current = { lat: plan.lat, lng: plan.lng, date: plan.date };
@@ -115,6 +101,7 @@ export default function SuggestionsPage() {
       // No place → still advance the prev tracker so date changes don’t loop
       prevPlanRef.current = { lat: plan.lat, lng: plan.lng, date: plan.date };
     }
+    ***/
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan?.date, plan?.lat, plan?.lng]);
 

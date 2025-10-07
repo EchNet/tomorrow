@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMessageContext } from "../context/MessageContext.jsx";
+import { createCircuit, cancelCircuit } from "../lib/api.js";
 
 /**
  * useCircuit — subscribe to async suggestions "circuit" over Socket.IO.
@@ -104,53 +105,33 @@ export default function useCircuit() {
   // --- API helpers ---
 
   // Start a circuit by POSTing to /circuits.
-  // Accepts either { place: {lat,lng}, date } OR { lat, lng, date }.
-  const start = async (params) => {
+  // Parameters: { lat, lng, date }.
+  const updatePlan = async (params) => {
     setError(null);
 
-    // Normalize params to the HTTP API shape
-    const hasPlace = params?.place && typeof params.place.lat === "number" && typeof params.place.lng === "number";
-    const body = hasPlace
-      ? params
-      : { date: params?.date, place: { lat: params?.lat, lng: params?.lng } };
+    // cancel any active circuit first
+    if (idRef.current) {
+      const oldCircuitId = idRef.current;
+      try { await cancelCircuit({ circuit_id: oldCircuitId }); } catch {}
+      if (socket) socket.emit("circuit_leave", { circuit_id: oldCircuitId });
+      setStatus("cancelled");
+    }
+
+    const { lat, lng, date } = params; 
+    if (lat == null || lng == null || date == null) {
+      return;
+    }
 
     try {
-      // cancel any active circuit first (local-only)
-      if (idRef.current) {
-        try { await cancel(idRef.current, /*localOnly=*/true); } catch {}
-      }
-
-      const r = await fetch("/circuits", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!r.ok) throw new Error(`start failed: ${r.status}`);
-      const { circuit_id } = await r.json();
-
+      const circuitId = await createCircuit({ lat, lng, date });
       setItems([]);
       setStatus("running");
-      setCircuitId(circuit_id);
-      return circuit_id;
+      setCircuitId(circuitId);
+      return circuitId;
     } catch (e) {
       setError(e);
       setStatus("error");
       throw e;
-    }
-  };
-
-  const cancel = async (id = idRef.current, localOnly = false) => {
-    if (!id) return;
-    setError(null);
-    try {
-      if (!localOnly) {
-        await fetch(`/circuits/${id}`, { method: "DELETE" });
-      }
-    } finally {
-      if (socket) socket.emit("circuit_leave", { circuit_id: id });
-      if (id === idRef.current) {
-        setStatus("cancelled");
-      }
     }
   };
 
@@ -162,8 +143,7 @@ export default function useCircuit() {
   };
 
   return useMemo(
-    () => ({ circuitId, status, items, error, start, cancel, reset }),
+    () => ({ circuitId, status, items, error, updatePlan, reset }),
     [circuitId, status, items, error]
   );
 }
-

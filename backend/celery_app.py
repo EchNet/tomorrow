@@ -1,57 +1,21 @@
 from celery import Celery
-from pathlib import Path
 
-# Load .env settings.
-from dotenv import load_dotenv
+from config import get_app_config
 
-load_dotenv(dotenv_path=Path(__file__).with_name(".env"), override=False)
+celery = Celery("proj", broker="redis://localhost:6379/0")
+app_config = get_app_config()
 
-from backend.infra.redis_client import get_decorated_redis_url
-
-
-def make_celery():
-  redis_url = get_decorated_redis_url()
-
-  app = Celery(
-      "tomorrow",
-      broker=redis_url,
-      backend=redis_url,
-      include=["backend.tasks.stubs"],  # ensure tasks are imported/registered
-  )
-  app.set_default()
-
-  # Sensible Celery defaults
-  app.conf.update(
-      task_acks_late=True,
-      worker_prefetch_multiplier=1,
-      task_default_queue="tomorrow",
-      task_default_routing_key="tomorrow",
-      broker_connection_retry_on_startup=True,
-      # Route our two tasks to the "tomorrow" queue (support both dotted and explicit names)
-      task_routes={
-          "backend.tasks.stubs.run_aggregator": {
-              "queue": "tomorrow",
-              "routing_key": "tomorrow"
-          },
-          "backend.tasks.stubs.run_provider": {
-              "queue": "tomorrow",
-              "routing_key": "tomorrow"
-          },
-          "tasks.run_aggregator": {
-              "queue": "tomorrow",
-              "routing_key": "tomorrow"
-          },
-          "tasks.run_provider": {
-              "queue": "tomorrow",
-              "routing_key": "tomorrow"
-          },
-      },
-      # Optional niceties:
-      result_expires=3600,  # 1 hour
-      timezone="America/New_York",
-      enable_utc=True,
-  )
-  return app
+celery.conf.update(
+    broker_url=app_config.REDIS_URL,
+    result_backend=app_config.REDIS_URL,
+    task_serializer="json",
+    accept_content=["json"],
+    timezone="UTC",
+)
+celery.autodiscover_tasks(["tasks"])
 
 
-celery = make_celery()
+@celery.on_after_configure.connect
+def setup_logging(sender, **kwargs):
+  from log_config import configure_logging
+  configure_logging(context="worker", debug=app_config.DEBUG)

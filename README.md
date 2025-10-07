@@ -1,112 +1,149 @@
-# tomorrow 
+# tomorrow
 
-Find things to do tomorrow.  A recommendation service that matches user preferences with available
-activities in a specific zone, at a specific time.
+**Tomorrow** is a web-based activity recommendation service that suggests things to do tomorrow based on user preferences and location. Results stream live to the frontend as they're discovered.
 
-## Competition
+## 🧭 Overview
 
-1. *Google Maps* – Offers "Things to do" in the area with reviews, photos, and opening hours.
-2. *Tripadvisor* – Great for finding attractions, tours, restaurants, and activities nearby.
-3. *GetYourGuide* – Focuses on guided tours, tickets, and experiences.
-4. *Atlas Obscura* – Ideal for discovering unusual or hidden places.
-5. *Eventbrite* – Lists events and activities (concerts, workshops, etc.) happening around you.
-6. *Culture Trip* – Suggests cultural and travel experiences tailored to your destination.
-7. *Detour* (part of Apple Maps) – Audio walking tours in major cities.
-8. *LikeALocal* – Recommends spots curated by locals.
+- Users search by location and date.
+- The backend builds a "circuit" to stream suggestions.
+- Results appear live via WebSocket.
+- Mock data now powers the flow; real sources coming soon.
 
-## Project Structure
+---
 
-tomorrow/
-├── backend/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   ├── Procfile
-│   ├── app.py
-│   ├── firebase_config.py
-│   └── routes/
-│       ├── (various)
-│   └── services/
-│       └── (various)
+## 🌎 Project Structure
+
+project-root/
+├── backend/ # Flask + Celery + Redis + Socket.IO
+│ ├── app.py
+│ ├── server.py
+│ ├── run.py
+│ ├── config.py
+│ ├── cli.py
+│ ├── celery_app.py
+│ ├── circuit.py
+│ ├── circuit_io.py
+│ ├── circuit_service.py
+│ ├── redis_client.py
+│ ├── log_config.py
+│ ├── routes.py
+│ ├── ws.py
+│ ├── tasks/
+│ └── tests/
 │
-├── frontend/
-│   ├── package.json
-│   ├── vite.config.js
-│   ├── manifest.webmanifest
-│   ├── src/
-│   │   ├── main.jsx
-│   │   ├── App.jsx
-│   │   ├── i18n.js
-│   │   ├── service-worker.js
-│   │   └── locales/
-│   │       ├── en.json
-│   │       ├── es.json
-│   │       └── fr.json
-│
+├── frontend/ # Vite + React + Tailwind (PWA-ready)
+│ ├── src/
+│ ├── locales/
+│ ├── package.json
+│ └── vite.config.js
 └── README.md
 
-## Setup
+---
 
-### Backend
+## 🚀 Getting Started
+
+### Backend (API server + WebSocket + workers)
+
 ```bash
 cd backend
-cp .env.example .env
-# Fill in FIREBASE_SERVICE_ACCOUNT_JSON and API keys
-docker build -t tomorrow-backend .
-railway up --dockerfile Dockerfile
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+FLASK_APP=app python run.py run
+
+In a separate terminal:
+
+```
+# Start Celery worker
+PYTHONPATH=backend celery -A celery_app.celery worker -Q tomorrow -l INFO
 ```
 
 ### Frontend
+
 ```
 cd frontend
-cp .env.example .env
-# Fill in VITE_FIREBASE_API_KEY etc.
 npm install
-npm run build
-railway up --build
+npm run dev
 ```
 
-## Environment Variables (Railway)
+### 🌐 API
+POST /search
 
-* `PORT`
+Request JSON:
 
-* `FIREBASE_SERVICE_ACCOUNT_JSON`
+```
+{
+  "lat": 42.36,
+  "lng": -71.06,
+  "date": "2025-10-10"
+}
+```
 
-* `GOOGLE_MAPS_API_KEY`
 
-* `OPENWEATHER_API_KEY`
+Response:
 
-* `EVENTBRITE_API_KEY` (optional)
+```
+{
+  "circuit_id": "abc123..."
+}
+```
 
-* `VITE_FIREBASE_API_KEY`
+Use circuit_id to connect via WebSocket: /circuit/<circuit_id>
 
-* `VITE_FIREBASE_AUTH_DOMAIN`
+## ⚙️ Environment Variables
 
-* `VITE_FIREBASE_PROJECT_ID`
+### Backend
 
-## Deployment on Railway
+```
+FLASK_APP=app
+DEBUG=1
+VERBOSE=1 (optional logging)
+```
 
-Create two services (backend & frontend).
+### Frontend (in .env)
 
-Link to your GitHub repo.
+VITE_FIREBASE_API_KEY, etc. (if using Firebase)
 
-Set the above ENV vars in Railway Settings.
+📦 Deployment
 
-Deploy — Railway will auto-detect Docker (backend) and Node (frontend).
+You can deploy to Railway or your preferred host.
 
-## Dev TODOs
+Build backend Docker image or use gunicorn -k eventlet.
 
-* Involve user profile (answers to AI-tuned questions) in scoring of activities.
+Deploy frontend with npm run build.
 
-* Implement caching of enriched activities: by Firestore index or Redis?
+🛠 Dev Notes
 
-* Activity:Place is N:1.
+Circuit results stream via Redis Stream → Celery → Socket.IO.
 
-* Let suggestions flow to the client asynchronously.
+CircuitEmitter abstracts all circuit output.
 
-* Integrate Distance Matrix API for accurate travel time.
+Logging is context-aware (cli, server, debug).
 
-* Create background job to warm the cache for common locations.
+Unit tests use MockEmitter to simulate real flows.
 
-* Log cache hits/misses and OpenAI token usage for cost control.
+Redis used for streaming, control blocks, and task coordination.
 
-* Beautify the UI.
+🧠 TODO
+
+  * Replace mock data with live Places, Events, Weather integrations.
+
+  * Enhance scoring based on user preferences.
+
+  * Cache common searches for speed.
+
+  * Add authentication and profiles.
+
+  * Improve UI for real-time updates and mobile usability.
+
+👥 Inspiration / Competitors
+
+  * Google Maps
+
+  * Tripadvisor
+
+  * Atlas Obscura
+
+  * Eventbrite
+
+  * LikeALocal
+

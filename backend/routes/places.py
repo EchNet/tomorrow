@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from ..services.places_google import GooglePlacesClient, autocomplete as ac_fn
+from services.places_google import GooglePlacesClient, autocomplete as ac_fn
 
 bp = Blueprint("places", __name__, url_prefix="/api/places")
 gp = GooglePlacesClient()
