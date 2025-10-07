@@ -9,7 +9,7 @@ from flask import request
 from flask_socketio import SocketIO, join_room, leave_room
 from socketio import Server as SIOServer, RedisManager
 
-from .infra.redis_client import get_redis, get_redis_url
+from .infra.redis_client import get_redis, get_redis_url_and_ssl_options
 
 CHANNEL = "tomorrow-sio"
 logger = logging.getLogger(__name__)
@@ -21,17 +21,13 @@ _active_watchers: Set[str] = set()
 def create_socketio(role="server"):
   write_only = role != "server"  # Choose between server mode and emitter mode.
   SIOClass = SIOServer if write_only else SocketIO
-  redis_url = get_redis_url()
-
-  redis_options = {}
-  if redis_url.startswith("rediss://"):
-    redis_options["ssl_cert_reqs"] = CERT_NONE  # TODO: strict verification.
+  redis_url, redis_ssl_options = get_redis_url_and_ssl_options()
 
   client_manager = RedisManager(
       redis_url,
       channel=CHANNEL,
       write_only=write_only,
-      redis_options=redis_options,
+      redis_options=redis_ssl_options,
   )
 
   params = dict(

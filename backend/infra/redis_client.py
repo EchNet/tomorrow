@@ -3,32 +3,34 @@ import logging
 import redis
 from functools import lru_cache
 from ssl import CERT_NONE
-from urllib.parse import urlsplit, parse_qs
 
 from ..config import get_app_config
 
 logger = logging.getLogger(__name__)
 
 
-def _parse_query_params(s: str) -> dict:
-  """Parse full URL or query string into a dict."""
-  q = urlsplit(s).query or s.lstrip('?#')
-  d = parse_qs(q, keep_blank_values=False, strict_parsing=False)
-  return {k: vals[-1] if vals else "" for k, vals in d.items()}
-
-
 def get_redis_url():
   app_config = get_app_config()
-  redis_url = app_config.REDIS_URL
+  return app_config.REDIS_URL
 
-  # If using TLS (rediss://) and caller didn't set ssl_cert_reqs, provide one so
-  # clients don't error on Heroku Redis.
-  qp = _parse_query_params(redis_url)
-  if redis_url.startswith("rediss://") and ("ssl_cert_reqs" not in qp):
-    sep = "&" if qp else "?"
-    redis_url = f"{redis_url}{sep}ssl_cert_reqs=CERT_NONE"
 
-  logger.info(f"REDIS url={redis_url}")
+def get_redis_url_and_ssl_options():
+  # Celery/Kombu SSL options
+  redis_url = get_redis_url()
+  redis_ssl_options = None
+  if redis_url.startswith("rediss://"):
+    # Policy may be configured down the road; CERT_NONE unblocks Heroku quickly.
+    redis_ssl_options = {"ssl_cert_reqs": CERT_NONE}
+  return redis_url, redis_ssl_options
+
+
+def get_decorated_redis_url():
+  redis_url, redis_ssl_options = get_redis_url_and_ssl_options()
+  if redis_ssl_options:
+    sep = "?"
+    redis_url = f"{redis_url}{sep}ssl_cert_reqs=CERT_NONE"  # ssl_cert_reqs param value is symbol not its numeric value.
+
+  logger.info(f"DECORATED REDIS url={redis_url}")
   return redis_url
 
 
@@ -43,22 +45,17 @@ def _pool(redis_url: str, **kw) -> redis.ConnectionPool:
   )
 
 
-# Keep decode_responses=True globally since values are always treated as JSON.
-DEFAULT_KW = dict(decode_responses=True, socket_timeout=5, socket_connect_timeout=5)
-
-
-def get_redis(**kw) -> redis.Redis:
+def get_redis() -> redis.Redis:
   """Return a Redis client sharing the global pool (safe to call often)."""
-  redis_url = get_redis_url()
+  redis_url, redis_ssl_options = get_redis_url_and_ssl_options()
 
-  # Merge defaults with overrides
-  merged = {**DEFAULT_KW, **kw}
+  # Merge default options with overrides
+  # Keep decode_responses=True globally since values are always treated as JSON.
+  options = dict(decode_responses=True, socket_timeout=5, socket_connect_timeout=5)
+  if redis_ssl_options:
+    options = {**options, **redis_ssl_options}
 
-  # Ensure redis-py gets an SSL setting when using rediss://
-  if redis_url.startswith("rediss://") and "ssl_cert_reqs" not in merged:
-    merged["ssl_cert_reqs"] = CERT_NONE
-
-  return redis.Redis(connection_pool=_pool(redis_url, **merged), **merged)
+  return redis.Redis(connection_pool=_pool(redis_url, **options))
 
 
 # Other helpers
