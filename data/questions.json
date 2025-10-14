@@ -1,0 +1,405 @@
+[
+  {
+    "id": "Q1",
+    "question": "When you have free time, do you usually prefer activities that are {{physically active}} or {{mentally/creatively engaging}}?",
+    "alternates": [
+      "Would you rather spend your free time {{moving your body}} or {{using your mind and imagination}}?",
+      "Do you get more satisfaction from {{being physically active}} or from {{thinking, creating, or learning}}?",
+      "Are you more drawn to {{active experiences}} or {{reflective/creative ones}}?"
+    ],
+    "answers": {
+      "physical": {"next": "Q2A"},
+      "mental": {"next": "Q2B"}
+    }
+  },
+  {
+    "id": "Q2A",
+    "question": "Do you prefer being {{outdoors in nature}} or {{in structured environments like gyms or sports facilities}}?",
+    "alternates": [
+      "Would you rather be {{outside in natural surroundings}} or {{indoors where things are organized and equipped}}?",
+      "Do you enjoy {{open-air settings}} or {{more controlled spaces for physical activity}}?",
+      "Are you happiest being active {{outdoors}} or {{inside places designed for exercise or sport}}?"
+    ],
+    "answers": {
+      "outdoors": {"next": "Q3A"},
+      "structured": {"next": "Q3B"}
+    }
+  },
+  {
+    "id": "Q3A",
+    "question": "Do you enjoy {{calm exploration}} or {{adrenaline and challenge}} more?",
+    "alternates": [
+      "Would you rather take it {{slow and peaceful}} or go for {{excitement and intensity}}?",
+      "Do you prefer {{relaxing outdoor activities}} or {{thrilling, demanding ones}}?",
+      "Is your ideal outing {{tranquil}} or {{adventurous}}?"
+    ],
+    "answers": {
+      "calm": {"next": "Q4A"},
+      "adrenaline": {"next": "Q4B"}
+    }
+  },
+  {
+    "id": "Q4A",
+    "question": "Would you rather {{observe nature}} or {{interact with it physically}}?",
+    "alternates": [
+      "Do you like {{watching nature unfold}} or {{being part of it through hands-on activity}}?",
+      "Do you find joy in {{observing wildlife}} or in {{hiking and working with the land}}?",
+      "Are you more of a {{watcher}} or a {{doer}} when it comes to the outdoors?"
+    ],
+    "answers": {
+      "observe": {"next": "Q5A"},
+      "interact": {"next": "Q5B"}
+    }
+  },
+  {
+    "id": "Q5A",
+    "question": "Do you prefer {{close, quiet observation}} or {{capturing/recording what you see}}?",
+    "alternates": [
+      "Would you rather {{simply take in the scene}} or {{document it somehow}}?",
+      "Are you drawn more to {{experiencing nature directly}} or to {{photographing/sketching it}}?",
+      "Do you like to {{just watch}} or to {{record what you observe}}?"
+    ],
+    "answers": {
+      "observe_only": {"cluster": "Nature observation", "examples": ["Birdwatching", "Wildlife watching", "Gardening"]},
+      "capture": {"cluster": "Nature documentation", "examples": ["Photography", "Sketching outdoors", "Field journaling"]}
+    }
+  },
+  {
+    "id": "Q5B",
+    "question": "Do you like {{steady endurance activities}} or {{slower immersive ones}}?",
+    "alternates": [
+      "Would you rather {{cover distance (like hiking or biking)}} or {{stay put and engage with the setting (like camping or foraging)}}?",
+      "Do you enjoy {{continuous motion}} or {{relaxed connection with place}}?",
+      "Are you drawn to {{endurance}} or {{immersion}}?"
+    ],
+    "answers": {
+      "endurance": {"cluster": "Nature endurance", "examples": ["Hiking", "Backpacking", "Cycling"]},
+      "immersion": {"cluster": "Nature immersion", "examples": ["Camping", "Foraging", "Trail maintenance"]}
+    }
+  },
+  {
+    "id": "Q4B",
+    "question": "Do you prefer {{land-based thrill}} or {{water/snow-based thrill}}?",
+    "alternates": [
+      "Do your adventures happen {{on solid ground}} or {{on water and snow}}?",
+      "Are your favorite challenges {{on land}} or {{on waves/slopes}}?",
+      "Would you rather {{climb and ride}} or {{surf and ski}}?"
+    ],
+    "answers": {
+      "land": {"next": "Q5C"},
+      "water_snow": {"next": "Q5D"}
+    }
+  },
+  {
+    "id": "Q5C",
+    "question": "Do you like {{speed}} or {{vertical challenge}} more?",
+    "alternates": [
+      "Would you rather go {{fast (like biking)}} or go {{upward (like climbing)}}?",
+      "Do you seek {{motion}} or {{height}}?",
+      "Are you more into {{speed}} or {{ascent}}?"
+    ],
+    "answers": {
+      "speed": {"cluster": "Land adrenaline (speed)", "examples": ["Mountain biking", "Trail running", "ATV riding"]},
+      "vertical": {"cluster": "Land adrenaline (vertical)", "examples": ["Rock climbing", "Bouldering", "Mountaineering"]}
+    }
+  },
+  {
+    "id": "Q5D",
+    "question": "Do you prefer {{warm-water}} or {{cold-weather}} environments?",
+    "alternates": [
+      "Would you rather {{ride waves}} or {{glide on snow}}?",
+      "Are you drawn to {{beaches}} or {{mountains in winter}}?",
+      "Do you thrive in {{surf}} or on {{slopes}}?"
+    ],
+    "answers": {
+      "water": {"cluster": "Water thrill", "examples": ["Surfing", "Kitesurfing", "Jet skiing"]},
+      "snow": {"cluster": "Snow thrill", "examples": ["Skiing", "Snowboarding", "Snowshoeing"]}
+    }
+  },
+  {
+    "id": "Q3B",
+    "question": "Do you prefer {{individual}} or {{team-based}} activities?",
+    "alternates": [
+      "Do you like {{exercising alone}} or {{playing with others}}?",
+      "Would you rather {{focus on your own goals}} or {{share the action with teammates}}?",
+      "Are you more of a {{solo athlete}} or a {{team player}}?"
+    ],
+    "answers": {
+      "individual": {"next": "Q4C"},
+      "team": {"next": "Q4D"}
+    }
+  },
+  {
+    "id": "Q4C",
+    "question": "Do you like {{measurable progress}} or {{grace and control}}?",
+    "alternates": [
+      "Do you get more satisfaction from {{improving numbers}} or {{perfecting movement}}?",
+      "Are you motivated by {{strength and endurance}} or by {{form and flow}}?",
+      "Do you chase {{performance}} or {{precision}}?"
+    ],
+    "answers": {
+      "fitness": {"next": "Q5E"},
+      "grace": {"next": "Q5F"}
+    }
+  },
+  {
+    "id": "Q5E",
+    "question": "Do you prefer {{structured workouts}} or {{expressive physical goals}}?",
+    "alternates": [
+      "Would you rather {{train in the gym}} or {{work toward a sport objective}}?",
+      "Do you like {{routine exercise}} or {{purposeful fitness like running a race}}?",
+      "Do you enjoy {{general training}} or {{goal-based conditioning}}?"
+    ],
+    "answers": {
+      "structured": {"cluster": "Personal fitness", "examples": ["Gym workouts", "Weightlifting", "Running"]},
+      "goal_oriented": {"cluster": "Applied fitness", "examples": ["Rock climbing training", "Triathlon prep", "Obstacle courses"]}
+    }
+  },
+  {
+    "id": "Q5F",
+    "question": "Do you prefer {{slow mindful movement}} or {{rhythmic flow}}?",
+    "alternates": [
+      "Would you rather {{practice yoga-like control}} or {{dance-like movement}}?",
+      "Do you enjoy {{meditation through motion}} or {{expressive choreography}}?",
+      "Are you drawn to {{balance}} or {{rhythm}}?"
+    ],
+    "answers": {
+      "mindful": {"cluster": "Mindful movement", "examples": ["Yoga", "Pilates", "Tai Chi"]},
+      "rhythmic": {"cluster": "Expressive movement", "examples": ["Dance", "Zumba", "Aerobics"]}
+    }
+  },
+  {
+    "id": "Q4D",
+    "question": "Do you prefer {{ball/field games}} or {{contact/combat sports}}?",
+    "alternates": [
+      "Are you more into {{ball games}} or {{martial-style sports}}?",
+      "Would you rather {{play with a ball}} or {{engage in direct competition}}?",
+      "Do you like {{coordination}} or {{confrontation}}?"
+    ],
+    "answers": {
+      "ball": {"next": "Q5G"},
+      "contact": {"next": "Q5H"}
+    }
+  },
+  {
+    "id": "Q5G",
+    "question": "Do you prefer {{casual recreation}} or {{organized competition}}?",
+    "alternates": [
+      "Would you rather {{play pickup games}} or {{league matches}}?",
+      "Do you enjoy {{relaxed play}} or {{structured tournaments}}?",
+      "Is {{fun}} or {{competition}} more your thing?"
+    ],
+    "answers": {
+      "casual": {"cluster": "Recreational ball sports", "examples": ["Volleyball", "Softball", "Pickleball"]},
+      "competitive": {"cluster": "Competitive team sports", "examples": ["Basketball", "Soccer", "Baseball"]}
+    }
+  },
+  {
+    "id": "Q5H",
+    "question": "Do you prefer {{traditional combat}} or {{modern tactical}} sports?",
+    "alternates": [
+      "Would you rather {{spar}} or {{strategize}}?",
+      "Do you like {{martial arts}} or {{things like paintball}}?",
+      "Are you drawn to {{discipline}} or {{tactics}}?"
+    ],
+    "answers": {
+      "martial": {"cluster": "Martial arts", "examples": ["Karate", "Judo", "Fencing"]},
+      "tactical": {"cluster": "Tactical games", "examples": ["Paintball", "Airsoft", "Laser tag"]}
+    }
+  },
+  {
+    "id": "Q3C",
+    "question": "Do you prefer working with {{visual/tactile media}} or {{sound/performance}}?",
+    "alternates": [
+      "Do you like to create with {{your hands and eyes}} or with {{your voice and movement}}?",
+      "Are you more {{visual}} or {{auditory}} in your creativity?",
+      "Would you rather {{paint/sculpt}} or {{play/sing/act}}?"
+    ],
+    "answers": {
+      "visual": {"next": "Q4E"},
+      "sound_performance": {"next": "Q4F"}
+    }
+  },
+  {
+    "id": "Q4E",
+    "question": "Do you prefer {{craftsmanship}} or {{free artistic expression}}?",
+    "alternates": [
+      "Do you enjoy {{precise making}} or {{open-ended art}}?",
+      "Would you rather {{perfect a craft}} or {{explore your imagination}}?",
+      "Do you like {{skillful technique}} or {{creative freedom}}?"
+    ],
+    "answers": {
+      "craft": {"next": "Q5I"},
+      "expression": {"next": "Q5J"}
+    }
+  },
+  {
+    "id": "Q5I",
+    "question": "Do you prefer {{traditional materials}} or {{modern design tools}}?",
+    "alternates": [
+      "Would you rather work with {{wood, fabric, or clay}} or on {{digital design}}?",
+      "Do you like {{hands-on materials}} or {{computer-based creation}}?",
+      "Are you more {{artisan}} or {{designer}}?"
+    ],
+    "answers": {
+      "traditional": {"cluster": "Handcrafts", "examples": ["Woodworking", "Knitting", "Pottery"]},
+      "digital": {"cluster": "Digital crafts", "examples": ["Graphic design", "3D modeling", "Animation"]}
+    }
+  },
+  {
+    "id": "Q5J",
+    "question": "Do you prefer {{representational}} or {{abstract}} expression?",
+    "alternates": [
+      "Do you like to {{depict real things}} or {{create imaginative visuals}}?",
+      "Would you rather {{paint scenes}} or {{paint feelings}}?",
+      "Are you drawn to {{realism}} or {{abstraction}}?"
+    ],
+    "answers": {
+      "realistic": {"cluster": "Fine art", "examples": ["Painting", "Sculpture", "Photography"]},
+      "abstract": {"cluster": "Expressive art", "examples": ["Abstract painting", "Mixed media", "Experimental art"]}
+    }
+  },
+  {
+    "id": "Q4F",
+    "question": "Do you prefer {{music}} or {{dramatic/spoken}} performance?",
+    "alternates": [
+      "Would you rather {{make music}} or {{act and perform}}?",
+      "Are you more of a {{musician}} or an {{actor}}?",
+      "Do you like {{melody}} or {{story}}?"
+    ],
+    "answers": {
+      "music": {"next": "Q5K"},
+      "drama": {"next": "Q5L"}
+    }
+  },
+  {
+    "id": "Q5K",
+    "question": "Do you prefer {{performing}} or {{composing}}?",
+    "alternates": [
+      "Do you like to {{play/sing}} or to {{write music}}?",
+      "Are you a {{performer}} or a {{creator of tunes}}?",
+      "Would you rather {{entertain}} or {{compose}}?"
+    ],
+    "answers": {
+      "perform": {"cluster": "Musical performance", "examples": ["Singing", "Playing instruments", "DJing"]},
+      "compose": {"cluster": "Music creation", "examples": ["Composing", "Producing", "Recording"]}
+    }
+  },
+  {
+    "id": "Q5L",
+    "question": "Do you prefer {{onstage acting}} or {{behind-the-scenes roles}}?",
+    "alternates": [
+      "Would you rather {{perform}} or {{direct/write}}?",
+      "Are you drawn to the {{spotlight}} or the {{creative process}}?",
+      "Do you want to {{act}} or {{produce}}?"
+    ],
+    "answers": {
+      "onstage": {"cluster": "Performance arts", "examples": ["Acting", "Improv", "Theater"]},
+      "offstage": {"cluster": "Production arts", "examples": ["Scriptwriting", "Stage design", "Directing"]}
+    }
+  },
+  {
+    "id": "Q2B",
+    "question": "Do you prefer {{creating things}} or {{exploring ideas and cultures}}?",
+    "alternates": [
+      "Are you more drawn to {{making something new}} or {{learning something new}}?",
+      "Would you rather {{express yourself}} or {{discover the world}}?",
+      "Do you find joy in {{crafting}} or in {{understanding}}?"
+    ],
+    "answers": {
+      "creating": {"next": "Q3C"},
+      "learning": {"next": "Q3D"}
+    }
+  },
+  {
+    "id": "Q3D",
+    "question": "Do you prefer to {{absorb knowledge privately}} or {{share and discuss it socially}}?",
+    "alternates": [
+      "Would you rather {{study alone}} or {{learn through interaction}}?",
+      "Do you like {{solitary exploration}} or {{group discussion}}?",
+      "Are you an {{independent learner}} or a {{conversational learner}}?"
+    ],
+    "answers": {
+      "private": {"next": "Q4G"},
+      "social": {"next": "Q4H"}
+    }
+  },
+  {
+    "id": "Q4G",
+    "question": "Do you prefer {{structured study}} or {{open discovery}}?",
+    "alternates": [
+      "Do you like {{following a curriculum}} or {{wandering by curiosity}}?",
+      "Would you rather {{take a course}} or {{explore on your own}}?",
+      "Do you prefer {{guided learning}} or {{self-guided exploration}}?"
+    ],
+    "answers": {
+      "structured": {"next": "Q5M"},
+      "open": {"next": "Q5N"}
+    }
+  },
+  {
+    "id": "Q5M",
+    "question": "Do you focus on {{academic subjects}} or {{practical knowledge}}?",
+    "alternates": [
+      "Would you rather {{study ideas}} or {{learn useful skills}}?",
+      "Do you enjoy {{theory}} or {{application}}?",
+      "Are you drawn to {{academic}} or {{hands-on topics}}?"
+    ],
+    "answers": {
+      "academic": {"cluster": "Intellectual learning", "examples": ["History", "Philosophy", "Astronomy"]},
+      "practical": {"cluster": "Practical learning", "examples": ["Language study", "Coding", "Amateur radio"]}
+    }
+  },
+  {
+    "id": "Q5N",
+    "question": "Do you explore through {{reading}} or {{doing}}?",
+    "alternates": [
+      "Would you rather {{read and think}} or {{tinker and experiment}}?",
+      "Do you {{absorb information}} or {{play with it}}?",
+      "Are you more a {{reader}} or a {{tinkerer}}?"
+    ],
+    "answers": {
+      "reading": {"cluster": "Open learning", "examples": ["Reading", "Genealogy", "Self-study"]},
+      "doing": {"cluster": "Exploratory tinkering", "examples": ["Citizen science", "DIY projects", "Experimentation"]}
+    }
+  },
+  {
+    "id": "Q4H",
+    "question": "Do you prefer {{discussion/debate}} or {{cultural experiences and travel}}?",
+    "alternates": [
+      "Would you rather {{exchange ideas}} or {{explore new places and traditions}}?",
+      "Do you like {{talking about the world}} or {{experiencing it}}?",
+      "Are you more a {{debater}} or a {{traveler}}?"
+    ],
+    "answers": {
+      "discussion": {"next": "Q5O"},
+      "culture": {"next": "Q5P"}
+    }
+  },
+  {
+    "id": "Q5O",
+    "question": "Do you prefer {{intellectual}} or {{casual}} conversation topics?",
+    "alternates": [
+      "Would you rather {{debate ideas}} or {{just talk about life}}?",
+      "Do you enjoy {{serious discussions}} or {{relaxed chats}}?",
+      "Are your conversations {{deep}} or {{social}}?"
+    ],
+    "answers": {
+      "intellectual": {"cluster": "Discussion & debate", "examples": ["Book clubs", "Philosophy groups", "Lecture attendance"]},
+      "casual": {"cluster": "Social engagement", "examples": ["Meetups", "Community clubs", "Volunteering"]}
+    }
+  },
+  {
+    "id": "Q5P",
+    "question": "Do you prefer {{local exploration}} or {{international travel}}?",
+    "alternates": [
+      "Would you rather {{discover nearby gems}} or {{go abroad}}?",
+      "Do you like {{weekend trips}} or {{world travel}}?",
+      "Are you more {{local explorer}} or {{globetrotter}}?"
+    ],
+    "answers": {
+      "local": {"cluster": "Local culture exploration", "examples": ["Museums", "Food festivals", "Walking tours"]},
+      "international": {"cluster": "World travel", "examples": ["Traveling abroad", "Cultural exchange", "Voluntourism"]}
+    }
+  }
+]
