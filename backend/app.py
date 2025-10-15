@@ -1,3 +1,4 @@
+# app.py
 from flask import Flask
 from flask_socketio import SocketIO
 from flask_cors import CORS
@@ -20,10 +21,16 @@ def create_app():
   app.config.from_object(app_config)
   CORS(app)  # Start with permissive CORS settings.
 
-  # Initialize web API and authentication.
+  # Initialize database.
+  from models import db
+  db.init_app(app)
+
+  # Initialize authentication.
   from auth_dev import bp as auth_bp
   app.secret_key = app_config.SECRET_KEY  # May be necessary depending on the auth scheme we end up using.
   app.register_blueprint(auth_bp)
+
+  # Initialize API.
   from routes import register_routes
   register_routes(app)
 

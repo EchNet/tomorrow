@@ -4,9 +4,11 @@ eventlet
 Flask
 flask-cors
 flask-socketio
+flask-sqlalchemy
 gunicorn
 jsonschema>=4.17
 openai>=1.0.0
+psycopg2-binary
 pytest
 python-dotenv
 redis

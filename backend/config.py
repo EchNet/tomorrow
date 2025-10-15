@@ -19,6 +19,8 @@ class BaseConfig:
   REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
   SECRET_KEY = os.getenv("SECRET_KEY") or "default-secret"
   SERVE_STATIC = False
+  SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "postgresql://localhost:5432/tomorrow")
+  SQLALCHEMY_TRACK_MODIFICATIONS = False
   TESTING = False
   USE_CELERY = False
   VERBOSE = os.getenv("VERBOSE") == "1"

@@ -29,5 +29,4 @@ f:
 	PYTHONPATH=$(BACKEND_DIR) flask --app backend/run.py $(ARGS)
 
 tomorrow.zip:
-	zip -r tomorrow.zip . -x "./venv/*" "*/.env" "*/node_modules/*" "./node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"
-
+	zip -r tomorrow.zip frontend backend data -x "./venv/*" "*/.env" "*/node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"
