@@ -7,7 +7,7 @@
 
 ## 🔐 Authentication
 
-- Use **Firebase Authentication** (Google login)
+- Use stateless **Firebase Authentication** (Google login)
 - Track user’s ID and preferred language in Firestore
 
 ---

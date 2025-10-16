@@ -29,10 +29,9 @@ body{ background: var(--app-bg); }
   text-align: center;
   color: var(--app-bg);        /* letters match page background */
   font-weight: 800;
-  line-height: 0.9;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   text-transform: lowercase;
-  /* responsive size: fills smaller screens, capped on large */
   font-size: clamp(48px, 12vw, 128px);
-  transform: translateY(6px);  /* tiny downward offset for the meld effect */
+  transform: translateY(12px);  /* downward offset for the meld effect */
 }

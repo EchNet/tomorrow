@@ -12,12 +12,13 @@ load_dotenv(dotenv_path=Path(__file__).with_name(".env"), override=False)
 class BaseConfig:
   CORS_ALLOWED_ORIGINS = []
   DATABASE_URL = "postgresql://localhost:5432/tomorrow-dev"
+  DEBUG = False
   ENTITY_BACKEND = "local"
+  FIREBASE_CREDENTIALS = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
   GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
   GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
   PORT = 5001
   REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-  SECRET_KEY = os.getenv("SECRET_KEY") or "default-secret"
   SERVE_STATIC = False
   SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "postgresql://localhost:5432/tomorrow")
   SQLALCHEMY_TRACK_MODIFICATIONS = False

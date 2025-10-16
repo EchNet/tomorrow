@@ -26,8 +26,7 @@ def create_app():
   db.init_app(app)
 
   # Initialize authentication.
-  from auth_dev import bp as auth_bp
-  app.secret_key = app_config.SECRET_KEY  # May be necessary depending on the auth scheme we end up using.
+  from auth import bp as auth_bp
   app.register_blueprint(auth_bp)
 
   # Initialize API.

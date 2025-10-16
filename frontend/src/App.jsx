@@ -1,18 +1,25 @@
 // frontend/src/App.jsx
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Routes, Route, Link, useLocation } from 'react-router-dom'
+
 import Welcome from './pages/Welcome'
 import Onboarding from './pages/Onboarding'
 import Suggestions from './pages/Suggestions'
 import ActivityDetail from './pages/ActivityDetail'
 import Saved from './pages/Saved'
 import Settings from './pages/Settings'
+import { LoginModal } from "./components/LoginModal";
+import { ProfileMenu } from "./components/ProfileMenu";
+import { useAuth } from "./context/AuthContext";
+
 
 function TomorrowHero() {
   return (
-    <div className="tomorrow-hero">
-      <h1 className="tomorrow-word">tomorrow</h1>
-    </div>
+    <>
+      <div className="tomorrow-hero">
+        <h1 className="tomorrow-word">tomorrow</h1>
+      </div>
+    </>
   )
 }
 
@@ -27,7 +34,7 @@ function NavTabs() {
   return (
     <nav className="w-full bg-white/80 backdrop-blur border-b border-gray-200">
       <div className="max-w-screen-lg mx-auto px-4">
-        <div className="flex justify-center gap-2 py-3 flex-wrap">
+        <div className="flex justify-center gap-2 py-5 flex-wrap">
           {tabs.map(tab => {
             const isActive = pathname === tab.path
             return (
@@ -49,19 +56,25 @@ function NavTabs() {
 }
 
 export default function App() {
+  const { user } = useAuth();
+  
   return (
     <>
-      <TomorrowHero />
-      <NavTabs />
-      <Routes>
-        <Route path="/" element={<Welcome />} />
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/ideas" element={<Suggestions />} />
-        <Route path="/activity/:id" element={<ActivityDetail />} />
-        <Route path="/saved" element={<Saved />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="*" element={<Welcome />} />
-      </Routes>
+      <LoginModal/>
+      <TomorrowHero/>
+      <ProfileMenu/>
+      <NavTabs/>
+      { !!user && (
+        <Routes>
+          <Route path="/" element={<Welcome />} />
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/ideas" element={<Suggestions />} />
+          <Route path="/activity/:id" element={<ActivityDetail />} />
+          <Route path="/saved" element={<Saved />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<Welcome />} />
+        </Routes>
+      ) }
     </>
   )
 }

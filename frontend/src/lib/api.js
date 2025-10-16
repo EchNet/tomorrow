@@ -1,17 +1,32 @@
 // frontend/src/lib/api.js
 const API_BASE = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
 
-async function jfetch(path, opts = {}) {
-  const allow404 = opts.allow404;
-  if (allow404) delete opts.allow404;
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
-    ...opts,
-  });
-  if (allow404 && res.status === 404) return null;
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  return res.json();
+async function jfetch(path, options = {}) {
+  const allow404 = options.allow404;
+  if (allow404) delete options.allow404;
+
+  const DEFAULT_HEADERS = { "Content-Type": "application/json", }
+  const headers = { ...DEFAULT_HEADERS };
+  if (options.headers) {
+    headers = { ...headers, headers: options.headers };
+    delete options.headers;
+  }
+
+  const token = localStorage.getItem("idToken");
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+
+  if (allow404 && response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`${response.status} ${response.statusText}`);
+  }
+  return response.json();
 }
+
+export const getUserProfile = () => jfetch("/api/auth/me");
 
 export const createCircuit = async ({ lat, lng, date }) => {
   const payload = { lat, lng, date };

@@ -30,3 +30,7 @@ f:
 
 tomorrow.zip:
 	zip -r tomorrow.zip frontend backend data -x "./venv/*" "*/.env" "*/node_modules/*" "*/__pycache__/*" "*/credentials/*" "./.git/*"
+
+devlogin:
+	open http://localhost:8000/api/auth/me?dev_user=dev@example.com
+
