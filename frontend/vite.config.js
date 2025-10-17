@@ -5,10 +5,28 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/auth": "http://127.0.0.1:8000",
-      "/circuits": "http://127.0.0.1:8000",
-      "/api": "http://127.0.0.1:8000",
-      "/socket.io": { target: "http://127.0.0.1:8000", ws: true }
-    }
-  }
+      "/auth": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+        secure: false,
+      },
+      "/circuits": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+        secure: false,
+      },
+      "/api": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+        secure: false,
+      },
+      "/socket.io": {
+        target: "http://127.0.0.1:8000",
+        ws: true,
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
 });
+

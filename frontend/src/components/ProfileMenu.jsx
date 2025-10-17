@@ -17,7 +17,7 @@ export function ProfileMenu() {
   if (!user) return null;
 
   return (
-    <div ref={menuRef} className="absolute top-4 right-4">
+    <div ref={menuRef} className="fixed top-4 right-4 z-50" >
       <button
         onClick={() => setOpen((o) => !o)}
         className="w-9 h-9 flex items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow transition"

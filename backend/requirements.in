@@ -1,6 +1,7 @@
 celery
 celery[redis]
 eventlet
+firebase-admin
 Flask
 flask-cors
 flask-socketio

@@ -34,3 +34,18 @@ def register_cli(app):
       db.drop_all()
       db.create_all()
       print("🧨 Database reset complete.")
+
+  from models import User
+
+  @app.cli.command("create-dev-user")
+  @click.argument("email")
+  def create_dev_user(email):
+    """Create a test user so you can exercise the profile API."""
+    user = User.query.filter_by(email=email).first()
+    if user:
+      click.echo(f"User already exists: {user.email}")
+      return
+    user = User(email=email, name="Dev User", profile={}, preferences={})
+    db.session.add(user)
+    db.session.commit()
+    click.echo(f"Created dev user: {email}")

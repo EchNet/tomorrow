@@ -14,7 +14,7 @@ export const ApiProvider = ({ children }) => {
     if (allow404) delete options.allow404;
 
     const DEFAULT_HEADERS = { "Content-Type": "application/json", }
-    const headers = { ...DEFAULT_HEADERS };
+    let headers = { ...DEFAULT_HEADERS };
     if (options.headers) {
       headers = { ...headers, headers: options.headers };
       delete options.headers;
@@ -36,7 +36,7 @@ export const ApiProvider = ({ children }) => {
 
   const getUserProfile = useCallback(async () => {
     if (idToken) {
-      return await jfetch("/api/auth/me");
+      return await jfetch("/profile");
     }
     else {
       return null;

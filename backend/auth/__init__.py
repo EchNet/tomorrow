@@ -7,12 +7,14 @@ from firebase_admin import credentials
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
-# Initialize Firebase Admin only once
-if not firebase_admin._apps:
-  cred_path = current_app.config.get("FIREBASE_CREDENTIALS")
-  if cred_path:
-    cred = credentials.Certificate(cred_path)
-    firebase_admin.initialize_app(cred)
+
+def init_firebase():
+  # Initialize Firebase Admin only once
+  if not firebase_admin._apps:
+    cred_path = current_app.config.get("FIREBASE_CREDENTIALS")
+    if cred_path:
+      cred = credentials.Certificate(cred_path)
+      firebase_admin.initialize_app(cred)
 
 
 @bp.before_app_request
