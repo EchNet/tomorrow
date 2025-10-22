@@ -19,19 +19,22 @@ body{ background: var(--app-bg); }
   background: var(--brand-blue);
   display: flex;
   justify-content: center;
-  padding: 12px 1rem 0;
+  align-items: center;
+  padding: 12px 1rem;
 }
 
-.tomorrow-word{
-  /* width rule: ≤1024px, else fill viewport minus side padding */
-  width: min(1024px, calc(100vw - 2rem));
-  margin: 0 auto -10px;
-  text-align: center;
-  color: var(--app-bg);        /* letters match page background */
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-transform: lowercase;
-  font-size: clamp(48px, 12vw, 128px);
-  transform: translateY(12px);  /* downward offset for the meld effect */
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slowPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.animate-slow-pulse {
+  animation: slowPulse 6s ease-in-out infinite;
 }

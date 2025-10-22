@@ -14,6 +14,14 @@ export function ProfileMenu() {
     return () => document.removeEventListener("click", onClickOutside);
   }, []);
 
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey && e.key.toLowerCase() === 'm') setOpen((o) => !o);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   if (!user) return null;
 
   return (
@@ -25,7 +33,7 @@ export function ProfileMenu() {
         <span role="img" aria-label="user">👤</span>
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-48 bg-white border shadow-lg rounded-md p-2 text-sm z-50">
+        <div className="absolute right-0 mt-2 w-48 bg-white border shadow-lg rounded-md p-2 text-sm z-50 transition-all duration-150 ease-out transform origin-top-right scale-95 opacity-0 animate-[fadeIn_0.2s_ease-out_forwards]">
           <div className="px-3 py-2 border-b">{user.email}</div>
           <button
             onClick={() => alert('Account settings')}

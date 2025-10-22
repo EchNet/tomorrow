@@ -34,3 +34,5 @@ tomorrow.zip:
 devlogin:
 	open http://localhost:8000/api/auth/me?dev_user=dev@example.com
 
+clean:
+	rm -f tomorrow.zip

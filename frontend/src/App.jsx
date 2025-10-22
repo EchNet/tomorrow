@@ -26,8 +26,14 @@ function SpinnerOverlay() {
 function TomorrowHero() {
   return (
     <div className="tomorrow-hero text-center py-6 relative z-10">
-      <h1 className="tomorrow-word text-5xl font-bold tracking-tight">tomorrow</h1>
+      <h1 className="text-5xl font-bold tracking-tight bg-gradient-to-r
+                     from-blue-500 via-purple-500 to-pink-500 bg-clip-text 
+                     text-transparent animate-slow-pulse"
+      >
+        tomorrow
+      </h1>
     </div>
+
   )
 }
 
@@ -52,7 +58,7 @@ function NavTabs() {
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors
                   ${isActive
                     ? 'bg-blue-600 text-white shadow'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                    : 'bg-gray-100 text-gray-700 hover:bg-blue-50 hover:text-blue-700'}`}
               >
                 {tab.name}
               </Link>
