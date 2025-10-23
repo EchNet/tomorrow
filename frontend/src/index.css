@@ -36,5 +36,5 @@ body{ background: var(--app-bg); }
 }
 
 .animate-slow-pulse {
-  animation: slowPulse 6s ease-in-out infinite;
+  animation: slowPulse 4.5s ease-in-out infinite;
 }

@@ -25,13 +25,16 @@ def create_app():
   from models import db
   db.init_app(app)
 
-  # Initialize authentication.
-  from auth import bp as auth_bp
-  app.register_blueprint(auth_bp)
+  # Initialize auth.
+  from auth import init_firebase_auth
+  init_firebase_auth(app)
 
   # Initialize API.
   from routes import register_routes
   register_routes(app)
+
+  from errors import register_error_handlers
+  register_error_handlers(app)
 
   # Initialize websockets.
   socketio.init_app(app, cors_allowed_origins=app_config.CORS_ALLOWED_ORIGINS)

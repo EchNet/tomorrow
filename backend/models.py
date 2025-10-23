@@ -14,6 +14,12 @@ class User(db.Model):
   profile = db.Column(db.JSON, default={})  # editable info: nickname, home location, etc.
   created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+  preferences = db.relationship(
+      "Preference",
+      back_populates="user",
+      cascade="all, delete-orphan",
+  )
+
   def __repr__(self):
     return f"<User {self.email}>"
 
@@ -26,7 +32,7 @@ class Preference(db.Model):
   question_id = db.Column(db.String(64), nullable=False)
   question_text = db.Column(db.String(512), nullable=False)
   answer_id = db.Column(db.Integer, nullable=False)
-  answer_text = db.Column(db.Integer, nullable=False)
+  answer_text = db.Column(db.String(256), nullable=False)
   created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
   user = db.relationship("User", back_populates="preferences")

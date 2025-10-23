@@ -26,7 +26,7 @@ function SpinnerOverlay() {
 function TomorrowHero() {
   return (
     <div className="tomorrow-hero text-center py-6 relative z-10">
-      <h1 className="text-5xl font-bold tracking-tight bg-gradient-to-r
+      <h1 className="text-6xl font-bold tracking-wide bg-gradient-to-r
                      from-blue-500 via-purple-500 to-pink-500 bg-clip-text 
                      text-transparent animate-slow-pulse"
       >

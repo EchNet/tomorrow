@@ -14,7 +14,7 @@ class BaseConfig:
   DATABASE_URL = "postgresql://localhost:5432/tomorrow-dev"
   DEBUG = False
   ENTITY_BACKEND = "local"
-  FIREBASE_CREDENTIALS = os.getenv("FIREBASE_CREDENTIALS", "")
+  FIREBASE_CREDENTIALS_JSON = os.getenv("FIREBASE_CREDENTIALS_JSON", "")
   GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
   GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
   PORT = 5001
