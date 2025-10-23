@@ -12,8 +12,26 @@ class User(db.Model):
   email = db.Column(db.String(255), unique=True, nullable=False)
   name = db.Column(db.String(255))
   profile = db.Column(db.JSON, default={})  # editable info: nickname, home location, etc.
-  preferences = db.Column(db.JSON, default={})  # per-question responses with status/value
   created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
   def __repr__(self):
     return f"<User {self.email}>"
+
+
+class Preference(db.Model):
+  __tablename__ = "preferences"
+
+  id = db.Column(db.Integer, primary_key=True)
+  user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+  question_id = db.Column(db.String(64), nullable=False)
+  question_text = db.Column(db.String(512), nullable=False)
+  answer_id = db.Column(db.Integer, nullable=False)
+  answer_text = db.Column(db.Integer, nullable=False)
+  created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+  user = db.relationship("User", back_populates="preferences")
+
+  __table_args__ = (db.UniqueConstraint("user_id", "question_id", name="uq_user_question"), )
+
+  def __repr__(self):
+    return f"<Preference user={self.user_id} q={self.question_id} a={self.answer_id}>"
