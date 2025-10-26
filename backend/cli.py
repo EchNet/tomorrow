@@ -49,3 +49,15 @@ def register_cli(app):
     db.session.add(user)
     db.session.commit()
     click.echo(f"Created dev user: {email}")
+
+  from services.places_google import GooglePlacesClient
+  from pprint import pp
+  from utils import parse_dms
+
+  @app.cli.command("search-activity-places")
+  def search_activity_places():
+    google_places_client = GooglePlacesClient()
+    dms = "42°26′15″N 71°45′40″W"
+    lat, lng = parse_dms(dms)
+    activities = google_places_client.search_activity_places(lat, lng)
+    pp(activities)

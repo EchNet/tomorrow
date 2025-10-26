@@ -250,19 +250,13 @@ class GooglePlacesClient:
 
     # 1) Nearby for allowed types (one request per type, small page)
     for t in _ALLOWED_TYPES:
-      try:
-        pools.extend(self.nearby(lat, lng, radius_m=radius_m, type_=t, max_results=per_type))
-      except Exception:
-        pass
+      pools.extend(self.nearby(lat, lng, radius_m=radius_m, type_=t, max_results=per_type))
       time.sleep(0.05)
 
     # 2) Text search for keywords (trails etc.)
     for kw in _KEYWORDS:
-      try:
-        pools.extend(
-            self.textsearch(lat, lng, radius_m=radius_m, query=kw, max_results=keyword_each))
-      except Exception:
-        pass
+      pools.extend(
+          self.textsearch(lat, lng, radius_m=radius_m, query=kw, max_results=keyword_each))
       time.sleep(0.05)
 
     # 3) Filter out non-activity places and non-operational
@@ -364,10 +358,7 @@ class GooglePlacesClient:
 
     # 1) Nearby for allowed types (small pages, one request per type)
     for t in _ALLOWED_TYPES:
-      try:
-        results = self.nearby(lat, lng, radius_m=radius_m, type_=t, max_results=per_type)
-      except Exception:
-        results = []
+      results = self.nearby(lat, lng, radius_m=radius_m, type_=t, max_results=per_type)
       for r in results:
         # 2) Filter on the fly
         if not _is_activity_place(r.get("types", []), r.get("name")):
